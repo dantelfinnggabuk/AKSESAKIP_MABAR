@@ -1631,8 +1631,14 @@ function setLoginRole(r){
 // ================================================================
 // SANITASI HTML — cegah XSS pada pesan dari server
 // ================================================================
+// Tautan isian pengguna: tolak skema yang bisa menjalankan skrip
+function _urlAman(u){
+  var s=String(u||'').trim();
+  if(/^(javascript|data|vbscript):/i.test(s.replace(/[\u0000-\u0020]/g,''))) s='#';
+  return escHtml(s);
+}
 function escHtml(s){
-  return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
 function doLogin(){
@@ -1881,7 +1887,7 @@ function renderTopbar(user,total){
     +'border:none;border-radius:0 8px 8px 0;padding:5px 9px;cursor:pointer;font-family:inherit;'
     +'border-top:1.5px solid rgba(212,175,55,0.5);border-right:1.5px solid rgba(212,175,55,0.5);border-bottom:1.5px solid rgba(212,175,55,0.5);">✓</button>'
     +'</div>'
-    +'<div class="user-pill"><div class="user-av">'+user.nama[0]+'</div><span>'+user.opd+'</span>'
+    +'<div class="user-pill"><div class="user-av">'+user.nama[0]+'</div><span>'+escHtml(user.opd)+'</span>'
     +'<span class="role-badge '+(user.role==="admin"?"rb-admin":user.role==="evaluator"?"rb-evaluator":user.role==="instansi"?"rb-instansi":"rb-user")+'">'+user.role.toUpperCase()+'</span></div>'
     +'<button class="btn-logout" onclick="doLogout()">Keluar</button>'
     +'</div></div>';
@@ -2211,7 +2217,7 @@ function renderDashboard(user,jaw,det,total,prog,answered,totalCr){
   var _rawPen=user.role==="user"?(STATE.allPenilaian||{})[user.id]:null;
   var penilaian=(_rawPen&&_rawPen.sudahKirimOpd!==false)?_rawPen:null;
   var html='<div class="page-header"><h2>Dashboard Evaluasi SAKIP</h2>'
-    +'<p>Tahun Penilaian '+STATE.tahun+' &mdash; '+user.opd+'</p></div>'
+    +'<p>Tahun Penilaian '+STATE.tahun+' &mdash; '+escHtml(user.opd)+'</p></div>'
     +'<div class="dash-banner">'
     +'<div><div class="db-label">Total Nilai SAKIP (Otomatis)</div>'
     +'<div class="db-score">'+total+'</div>'
@@ -2257,7 +2263,7 @@ function renderDashboard(user,jaw,det,total,prog,answered,totalCr){
         +'<div style="font-size:28px;flex-shrink:0">🔴</div>'
         +'<div style="flex:1"><div style="font-size:15px;font-weight:800;margin-bottom:4px">⚠️ LKE Anda Dikembalikan oleh Evaluator</div>'
         +'<div style="font-size:13px;opacity:0.85;line-height:1.6;margin-bottom:10px">Evaluator telah mengembalikan LKE Anda untuk diperbaiki. Silakan periksa isian Anda, lakukan perbaikan yang diperlukan, kemudian kirim ulang ke APIP.</div>'
-        +(STATE.alasanTolak?'<div style="background:rgba(0,0,0,0.2);border-radius:8px;padding:10px 14px;font-size:12px;font-weight:600"><b>Alasan/Catatan Evaluator:</b><br>'+STATE.alasanTolak+'</div>':'')
+        +(STATE.alasanTolak?'<div style="background:rgba(0,0,0,0.2);border-radius:8px;padding:10px 14px;font-size:12px;font-weight:600"><b>Alasan/Catatan Evaluator:</b><br>'+escHtml(STATE.alasanTolak)+'</div>':'')
         +'</div></div>'
         +'<div style="margin-top:12px;text-align:right"><button class="btn" style="background:#EF4444;color:white;border:none;padding:8px 18px;font-size:13px;font-weight:700" onclick="goPage(\'opd_dokumen\')">📋 Lihat &amp; Perbaiki LKE →</button></div>'
         +'</div>';
@@ -2290,7 +2296,7 @@ function renderDashboard(user,jaw,det,total,prog,answered,totalCr){
           ?'<div style="background:#FEF3C7;border-radius:8px;padding:9px 13px;margin-bottom:10px;font-size:12px;color:#92400E;border:1px solid #FDE68A">'
             +'📋 Terdapat <b>temuan &amp; rekomendasi</b> dari evaluator. Lihat detail lengkap di menu <b>LKE Saya</b> atau <b>Rencana Aksi</b>.</div>'
           :(penilaian.catatanAdmin&&!adaTemuanDash
-            ?'<div style="font-size:12px;color:#64748B;background:#F8FAFC;border-radius:8px;padding:9px 13px;margin-bottom:10px">📝 '+penilaian.catatanAdmin+'</div>'
+            ?'<div style="font-size:12px;color:#64748B;background:#F8FAFC;border-radius:8px;padding:9px 13px;margin-bottom:10px">📝 '+escHtml(penilaian.catatanAdmin)+'</div>'
             :''))
         +'<div style="padding-top:10px;border-top:1px solid #F1F5F9;display:flex;gap:8px;flex-wrap:wrap">'
         +'<button class="btn btn-primary" onclick="goPage(\'opd_dokumen\')">📋 Lihat LKE Lengkap →</button>'
@@ -2562,14 +2568,14 @@ function renderKomponenHTML(kNo,user,jaw,det,isAdminEdit,opdId,isEvaluator,belum
         html+='</td>'
           +'<td class="td-catatan">'
           +'<textarea class="inp txt-catatan-kriteria" rows="2" placeholder="Catatan..." '
-          +'data-kid="'+c.id+'" data-isadmin="'+(isAdminEdit?"1":"0")+'" data-opdid="'+opdIdSafe+'">'+(jw.catatan||"")+'</textarea>'
+          +'data-kid="'+c.id+'" data-isadmin="'+(isAdminEdit?"1":"0")+'" data-opdid="'+opdIdSafe+'">'+escHtml((jw.catatan||""))+'</textarea>'
           +'</td>'
           +'<td class="td-bukti">';
         // Bukti dukung: evaluator READ-ONLY (hanya link), OPD/admin bisa edit
         if(isEvaluator){
-          html+=(jw.bukti?'<a href="'+jw.bukti+'" target="_blank" class="bukti-link">🔗 Lihat</a>':'<span style="font-size:11px;color:#94A3B8">—</span>');
+          html+=(jw.bukti?'<a href="'+_urlAman(jw.bukti)+'" target="_blank" class="bukti-link">🔗 Lihat</a>':'<span style="font-size:11px;color:#94A3B8">—</span>');
         } else {
-          if(jw.bukti){ html+='<a href="'+jw.bukti+'" target="_blank" class="bukti-link">🔗 Lihat</a><br>'; }
+          if(jw.bukti){ html+='<a href="'+_urlAman(jw.bukti)+'" target="_blank" class="bukti-link">🔗 Lihat</a><br>'; }
           html+='<input class="inp inp-bukti-kriteria" '
             +'data-kid="'+c.id+'" data-isadmin="'+(isAdminEdit?"1":"0")+'" data-opdid="'+opdIdSafe+'" '
             +'value="'+escAttr(jw.bukti||"")+'" placeholder="https://...">';
@@ -3772,15 +3778,15 @@ function _buildSubPanelHTML(subId){
     if(isReadOnly){
       h+='<span style="font-size:11px;color:#64748B">'+escHtml(jw.catatan||"")+'</span>';
     } else {
-      h+='<textarea class="inp txt-catatan-kriteria" rows="2" placeholder="Catatan..." data-kid="'+c.id+'" data-isadmin="'+(isAdminEdit?"1":"0")+'" data-opdid="'+opdIdSafe+'">'+(jw.catatan||"")+'</textarea>';
+      h+='<textarea class="inp txt-catatan-kriteria" rows="2" placeholder="Catatan..." data-kid="'+c.id+'" data-isadmin="'+(isAdminEdit?"1":"0")+'" data-opdid="'+opdIdSafe+'">'+escHtml((jw.catatan||""))+'</textarea>';
     }
     h+='</td><td class="td-bukti">';
     if(isEvaluator){
-      h+=(jw.bukti?'<a href="'+jw.bukti+'" target="_blank" class="bukti-link">🔗 Lihat</a>':'<span style="font-size:11px;color:#94A3B8">—</span>');
+      h+=(jw.bukti?'<a href="'+_urlAman(jw.bukti)+'" target="_blank" class="bukti-link">🔗 Lihat</a>':'<span style="font-size:11px;color:#94A3B8">—</span>');
     } else if(isReadOnly){
-      h+=(jw.bukti?'<a href="'+jw.bukti+'" target="_blank" class="bukti-link">🔗 Lihat</a>':'<span style="font-size:11px;color:#94A3B8">—</span>');
+      h+=(jw.bukti?'<a href="'+_urlAman(jw.bukti)+'" target="_blank" class="bukti-link">🔗 Lihat</a>':'<span style="font-size:11px;color:#94A3B8">—</span>');
     } else {
-      if(jw.bukti){ h+='<a href="'+jw.bukti+'" target="_blank" class="bukti-link">🔗 Lihat</a><br>'; }
+      if(jw.bukti){ h+='<a href="'+_urlAman(jw.bukti)+'" target="_blank" class="bukti-link">🔗 Lihat</a><br>'; }
       h+='<input class="inp inp-bukti-kriteria" data-kid="'+c.id+'" data-isadmin="'+(isAdminEdit?"1":"0")+'" data-opdid="'+opdIdSafe+'" value="'+escAttr(jw.bukti||"")+'" placeholder="https://...">';
     }
     h+='</td><td class="td-info">'
@@ -4078,7 +4084,7 @@ function renderOpdDokumen(user,jaw,det,total,prog){
   var sudahKirim=STATE.sudahKirimAPIP||false;
 
   var html='<div class="page-header"><h2>📁 LKE Evaluasi Saya</h2>'
-    +'<p>Tahun '+STATE.tahun+' &mdash; '+user.opd+'</p></div>';
+    +'<p>Tahun '+STATE.tahun+' &mdash; '+escHtml(user.opd)+'</p></div>';
 
   // ── NOTIF DITOLAK ──
   if(STATE.statusDitolak&&!sudahKirim){
@@ -4087,7 +4093,7 @@ function renderOpdDokumen(user,jaw,det,total,prog){
       +'<div style="font-size:26px;flex-shrink:0">🔴</div>'
       +'<div style="flex:1"><div style="font-weight:800;font-size:14px;margin-bottom:4px">LKE Dikembalikan — Perlu Perbaikan</div>'
       +'<div style="font-size:12px;opacity:0.85;line-height:1.6">Evaluator telah mengembalikan LKE Anda. Lakukan perbaikan pada isian yang diperlukan, kemudian kirim ulang ke APIP.</div>'
-      +(STATE.alasanTolak?'<div style="margin-top:8px;background:rgba(0,0,0,0.2);border-radius:8px;padding:8px 12px;font-size:12px"><b>Catatan Evaluator:</b> '+STATE.alasanTolak+'</div>':'')
+      +(STATE.alasanTolak?'<div style="margin-top:8px;background:rgba(0,0,0,0.2);border-radius:8px;padding:8px 12px;font-size:12px"><b>Catatan Evaluator:</b> '+escHtml(STATE.alasanTolak)+'</div>':'')
       +'</div></div></div>';
   }
 
@@ -4327,7 +4333,7 @@ function renderOpdDokumen(user,jaw,det,total,prog){
               var jawBerubah=jwEraw&&jwEraw.jawaban!==undefined&&jwEraw.jawaban!==jwM.jawaban&&(jwM.jawaban||jwEraw.jawaban);
               sec+='<tr style="border-bottom:1px solid #F9FAFB;background:'+(jawBerubah?'#FFF5E8':'#FAFAFA')+'">'
                 +'<td style="padding:4px 8px 4px 20px;color:#64748B;font-size:10px">'+c.no+'. '+c.label
-                  +(jwE.bukti?'  <a href="'+jwE.bukti+'" target="_blank" style="color:#1D4ED8;font-size:10px;text-decoration:none">🔗</a>':'')
+                  +(jwE.bukti?'  <a href="'+_urlAman(jwE.bukti)+'" target="_blank" style="color:#1D4ED8;font-size:10px;text-decoration:none">🔗</a>':'')
                 +'</td>'
                 +'<td style="padding:4px 8px;text-align:center;font-size:11px;color:#6B4E3D">'+(jwM.jawaban||"—")+'</td>'
                 +'<td style="padding:4px 8px;text-align:center;font-size:11px;font-weight:700;color:'+(jwE.jawaban==="Ya"||jwE.jawaban==="A"?"#059669":"#374151")+';'+(jawBerubah?'background:#FFF0E0':'')+'">'+
@@ -4360,8 +4366,8 @@ function renderOpdDokumen(user,jaw,det,total,prog){
               +'<div style="background:#F8FAFC;padding:6px 12px;font-size:11px;font-weight:700;color:#1A0A00;border-bottom:1px solid #E2E8F0">'+k.icon+' Komponen '+k.no+' — '+k.label+'</div>';
             baris.forEach(function(b,bi){
               sec+='<div style="padding:8px 12px;'+(bi>0?'border-top:1px solid #F1F5F9':'')+';display:grid;grid-template-columns:1fr 1fr;gap:10px">'
-                +(b.temuan?'<div><div style="font-size:10px;font-weight:700;color:#DC2626;margin-bottom:3px">Temuan '+(baris.length>1?bi+1:'')+'</div><div style="font-size:12px;color:#1E293B;line-height:1.5;background:#FFFBFB;padding:7px 10px;border-radius:6px;border:1px solid #FECACA">'+b.temuan+'</div></div>':'<div></div>')
-                +(b.rekomendasi?'<div><div style="font-size:10px;font-weight:700;color:#059669;margin-bottom:3px">Rekomendasi '+(baris.length>1?bi+1:'')+'</div><div style="font-size:12px;color:#1E293B;line-height:1.5;background:#F0FDF4;padding:7px 10px;border-radius:6px;border:1px solid #A7F3D0">'+b.rekomendasi+'</div></div>':'<div></div>')
+                +(b.temuan?'<div><div style="font-size:10px;font-weight:700;color:#DC2626;margin-bottom:3px">Temuan '+(baris.length>1?bi+1:'')+'</div><div style="font-size:12px;color:#1E293B;line-height:1.5;background:#FFFBFB;padding:7px 10px;border-radius:6px;border:1px solid #FECACA">'+escHtml(b.temuan)+'</div></div>':'<div></div>')
+                +(b.rekomendasi?'<div><div style="font-size:10px;font-weight:700;color:#059669;margin-bottom:3px">Rekomendasi '+(baris.length>1?bi+1:'')+'</div><div style="font-size:12px;color:#1E293B;line-height:1.5;background:#F0FDF4;padding:7px 10px;border-radius:6px;border:1px solid #A7F3D0">'+escHtml(b.rekomendasi)+'</div></div>':'<div></div>')
                 +'</div>';
             });
             sec+='</div>';
@@ -4866,7 +4872,7 @@ function _printRACommon(opdNama, items, pen, role, extraOpts){
         +'<td class="rek">'+escHtml(item.rekomendasi||'—')+'</td>'
         +'<td>'+escHtml(item.rencanaAksi||'—')+'</td>'
         +'<td>'+escHtml(item.penanggungjawab||'—')+'</td>'
-        +'<td>'+(item.bukti?'<a href="'+item.bukti+'" style="color:#000;font-size:7px;word-break:break-all">'+item.bukti+'</a>':'—')+'</td>'
+        +'<td>'+(item.bukti?'<a href="'+_urlAman(item.bukti)+'" style="color:#000;font-size:7px;word-break:break-all">'+escHtml(item.bukti)+'</a>':'—')+'</td>'
         +tdStatus+'</tr>';
     });
     body+='</tbody></table>';
@@ -4963,7 +4969,7 @@ function printLaporanEvaluasi(){
     win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Memuat...</title>'
       +'<style>'+_getPrintCSS(orient)+'</style></head><body><div style="text-align:center">'
       +'<div class="spin">⏳</div><br>Memuat data hasil evaluasi...<br>'
-      +'<span style="font-size:13px;color:#555;margin-top:8px;display:block">'+user.opd+'</span>'
+      +'<span style="font-size:13px;color:#555;margin-top:8px;display:block">'+escHtml(user.opd)+'</span>'
       +'</div></body></html>');
     win.document.close();
     if(Object.keys(jawEvalFromState).length>0){
@@ -5043,14 +5049,14 @@ function _renderPrintLaporanEvaluasi(win, user, tahun, penilaian, jawEvalRaw, or
   var katAdmin=KATEGORI_AKIP[pred.l]||{};
   var hasEvalChanges=Object.keys(jawEvalRaw).length>0;
   var html='<!DOCTYPE html><html><head><meta charset="UTF-8">'
-    +'<title>LKE Hasil Evaluasi — '+user.opd+' '+tahun+'</title>'
+    +'<title>LKE Hasil Evaluasi — '+escHtml(user.opd)+' '+tahun+'</title>'
     +'<style>'+_getPrintCSS(orient)+'</style></head><body>'
     +'<div class="hdr"><h1>LEMBAR KERJA EVALUASI (LKE) SAKIP — HASIL EVALUASI INSPEKTORAT DAERAH</h1>'
     +'<p>Pemerintah Kabupaten Manggarai Barat &nbsp;|&nbsp; Tahun Evaluasi: '+tahun+' &nbsp;|&nbsp; Dicetak: '+tanggal+'</p></div>'
     +'<div class="kesimpulan"><h3>✅ KESIMPULAN HASIL EVALUASI INSPEKTORAT</h3>'
     +'<table><tr>'
     +'<td style="width:200px;font-weight:700;color:#5A0000">OPD</td>'
-    +'<td colspan="3">'+user.opd+'</td>'
+    +'<td colspan="3">'+escHtml(user.opd)+'</td>'
     +'</tr><tr>'
     +'<td style="font-weight:700;color:#5A0000">Nilai Akhir Evaluasi</td>'
     +'<td><b style="font-size:16px;color:#8B0000">'+(penilaian.nilaiAkhir||"—")+'</b></td>'
@@ -5377,7 +5383,7 @@ function renderAdminUsers(){
     var assignedIds=u.role==="evaluator"?(penugasanByEv[u.id]||[]):[];
     var assignedCount=assignedIds.length;
     html+='<tr>'
-      +'<td style="font-family:\'DM Mono\',monospace">'+u.username+'</td>'
+      +'<td style="font-family:\'DM Mono\',monospace">'+escHtml(u.username)+'</td>'
       +'<td><div style="font-weight:600;color:#1A0A00">'+escHtml(u.nama)+'</div><div style="font-size:11px;color:#94A3B8">'+escHtml(u.opd)+'</div></td>'
       +'<td><span class="role-badge '+(u.role==="admin"?"rb-admin":u.role==="evaluator"?"rb-evaluator":u.role==="instansi"?"rb-instansi":u.role==="viewer"?"rb-admin":"rb-user")+'" style="font-size:11px'+(u.role==="viewer"?";background:#EDE9FE;color:#5B21B6":"")+'">'+u.role.toUpperCase()+'</span></td>'
       +'<td>'+(u.role==="evaluator"
@@ -5418,7 +5424,7 @@ function renderAdminUsers(){
     +'<div id="nu_opd_checkboxes" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px">'
     +opdList.map(function(o){
       return '<label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;padding:6px 8px;border-radius:7px;border:1px solid #E2E8F0;background:white">'
-        +'<input type="checkbox" class="nu_opd_cb" value="'+o.id+'" style="accent-color:#8B0000"> '+o.nama+'</label>';
+        +'<input type="checkbox" class="nu_opd_cb" value="'+o.id+'" style="accent-color:#8B0000"> '+escHtml(o.nama)+'</label>';
     }).join("")
     +(opdList.length===0?'<div style="color:#94A3B8;font-size:13px;font-style:italic">Belum ada OPD terdaftar. Tambahkan akun User/OPD terlebih dahulu.</div>':'')
     +'</div></div>'
@@ -5433,7 +5439,7 @@ function renderAdminUsers(){
       +'<div class="modal-box" style="max-width:560px;width:95vw">'
       +'<div class="modal-head">'
       +'<div><div class="modal-head-sub">✏️ Penugasan OPD — Tahun '+STATE.tahun+'</div>'
-      +'<div class="modal-head-title">'+m.nama+'</div></div>'
+      +'<div class="modal-head-title">'+escHtml(m.nama)+'</div></div>'
       +'<button class="modal-close" onclick="closeOpdAssign()">✕</button></div>'
       +'<div class="modal-body">'
       +'<div style="background:#FFF5EE;border:1px solid rgba(139,0,0,0.2);border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:12px;color:#8B0000">'
@@ -5443,7 +5449,7 @@ function renderAdminUsers(){
       +opdList.map(function(o){
         var chk=assignedIds.indexOf(o.id)>=0?' checked':'';
         return '<label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;padding:8px 10px;border-radius:8px;border:1px solid '+(assignedIds.indexOf(o.id)>=0?'rgba(139,0,0,0.3)':'#E2E8F0')+';background:'+(assignedIds.indexOf(o.id)>=0?'#FFF5EE':'white')+'">'
-          +'<input type="checkbox" class="opd-assign-cb" value="'+o.id+'"'+chk+' style="accent-color:#8B0000"> '+o.nama+'</label>';
+          +'<input type="checkbox" class="opd-assign-cb" value="'+o.id+'"'+chk+' style="accent-color:#8B0000"> '+escHtml(o.nama)+'</label>';
       }).join("")
       +(opdList.length===0?'<div style="color:#94A3B8;font-style:italic;font-size:13px">Belum ada OPD terdaftar.</div>':'')
       +'</div>'
@@ -5463,7 +5469,7 @@ function renderAdminUsers(){
       +'<div class="modal-box" style="max-width:420px;width:95vw">'
       +'<div class="modal-head">'
       +'<div><div class="modal-head-sub">🔑 Reset Password</div>'
-      +'<div class="modal-head-title">'+rp.nama+'</div></div>'
+      +'<div class="modal-head-title">'+escHtml(rp.nama)+'</div></div>'
       +'<button class="modal-close" onclick="closeResetPassword()">✕</button></div>'
       +'<div class="modal-body">'
       +'<div class="warn-box" style="margin-bottom:14px">⚠️ <div>Password lama akan langsung digantikan. Pastikan Anda memberitahu pengguna password barunya.</div></div>'
@@ -5535,7 +5541,7 @@ function saveOpdAssign(userId){
         }
         STATE.modalOpdAssign=null;
         render();
-        _sakipAlert('✅ Penugasan OPD Tahun '+STATE.tahun+' berhasil disimpan!\n\n'+chosen.length+' OPD ditugaskan ke '+evUser.nama+'.\n\nEvaluator perlu klik tombol "🔄 Refresh Penugasan OPD" agar penugasan terbaru aktif di sesinya.');
+        _sakipAlert('✅ Penugasan OPD Tahun '+STATE.tahun+' berhasil disimpan!\n\n'+chosen.length+' OPD ditugaskan ke '+escHtml(evUser.nama)+'.\n\nEvaluator perlu klik tombol "🔄 Refresh Penugasan OPD" agar penugasan terbaru aktif di sesinya.');
       } else {
         if(msg)msg.innerHTML='<div class="err-alert">❌ '+escHtml(res.message)+'</div>';
       }
@@ -5666,7 +5672,7 @@ function renderEvaluatorDashboard(){
   var nilaiMin=nilaiList.length>0?Math.min.apply(null,nilaiList).toFixed(2):"—";
 
   var html='<div class="page-header"><h2>🏠 Dashboard Evaluator</h2>'
-    +'<p>Ringkasan Hasil Evaluasi SAKIP &mdash; Tahun '+STATE.tahun+' &mdash; '+user.opd+'</p>'
+    +'<p>Ringkasan Hasil Evaluasi SAKIP &mdash; Tahun '+STATE.tahun+' &mdash; '+escHtml(user.opd)+'</p>'
     +(evNames?'<p style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:4px">👤 Tim Evaluator: '+evNames+'</p>':'')
     +'</div>';
 
@@ -5869,7 +5875,7 @@ function renderEvaluatorRekap(){
   });
 
   var html='<div class="page-header"><h2>📊 Dashboard Evaluator — OPD Yang Dievaluasi</h2>'
-    +'<p>Tahun Berjalan '+STATE.tahun+' &mdash; '+user.opd+'</p>'
+    +'<p>Tahun Berjalan '+STATE.tahun+' &mdash; '+escHtml(user.opd)+'</p>'
     +'<p style="font-size:12px;color:#64748B;margin-top:2px">Berikut daftar OPD yang ditugaskan kepada Anda untuk dievaluasi pada tahun berjalan.</p></div>';
 
   // Badge notifikasi OPD menunggu penilaian
@@ -6028,11 +6034,11 @@ function renderEvaluatorPenilaian(){
   var evList=STATE.evaluators||[];
   var evNamesArr=evList.map(function(e){return e.nama+(e.jabatan?" ("+e.jabatan+")":"");});
   // Tambahkan nama akun evaluator yg sedang login jika tidak ada di list
-  var loginNama=user.nama+(user.opd?" ("+user.opd+")":"");
+  var loginNama=user.nama+(user.opd?" ("+escHtml(user.opd)+")":"");
   var evNames=evNamesArr.length>0?evNamesArr.join(", "):loginNama;
 
   var html='<div class="page-header"><h2>⭐ Penilaian LKE OPD</h2>'
-    +'<p>Tahun '+STATE.tahun+' &mdash; <span style="color:#D4AF37;font-weight:700">'+user.opd+'</span></p></div>';
+    +'<p>Tahun '+STATE.tahun+' &mdash; <span style="color:#D4AF37;font-weight:700">'+escHtml(user.opd)+'</span></p></div>';
 
   if(opdAssigned.length===0){
     return html+'<div style="background:#FEF9C3;border:1px solid #FDE68A;border-radius:12px;padding:16px 18px;font-size:13px;color:#92400E">'
@@ -6094,7 +6100,7 @@ function renderEvaluatorPenilaian(){
       +'<div style="font-size:48px;margin-bottom:12px">⏳</div>'
       +'<div style="font-size:15px;font-weight:700;color:#92400E;margin-bottom:8px">OPD Belum Mengirim LKE</div>'
       +'<div style="font-size:13px;color:#64748B;margin-bottom:16px">'
-      +'<b>'+selUser.opd+'</b> belum mengirimkan LKE ke APIP.<br>'
+      +'<b>'+escHtml(selUser.opd)+'</b> belum mengirimkan LKE ke APIP.<br>'
       +'Penilaian hanya dapat dilakukan setelah OPD mengirimkan LKE.</div>'
       +'<div style="background:#FEF9C3;border:1px solid #FDE68A;border-radius:10px;padding:12px 16px;font-size:12px;color:#92400E;text-align:left;max-width:360px;margin:0 auto">'
       +'<b>Catatan:</b> OPD perlu mengklik tombol <b>"Kirim ke APIP"</b> di halaman LKE mereka sebelum evaluator dapat melakukan penilaian.</div></div>';
@@ -6105,7 +6111,7 @@ function renderEvaluatorPenilaian(){
       +'<div style="font-size:48px;margin-bottom:12px">🔒</div>'
       +'<div style="font-size:15px;font-weight:700;color:#92400E;margin-bottom:8px">OPD Telah Dikunci oleh Admin</div>'
       +'<div style="font-size:13px;color:#64748B;margin-bottom:16px">'
-      +'<b>'+selUser.opd+'</b> telah dikunci oleh Admin. Penilaian tidak dapat dilakukan atau diubah.</div>'
+      +'<b>'+escHtml(selUser.opd)+'</b> telah dikunci oleh Admin. Penilaian tidak dapat dilakukan atau diubah.</div>'
       +'<div style="background:#FEF9C3;border:1px solid #FDE68A;border-radius:10px;padding:12px 16px;font-size:12px;color:#92400E;text-align:left;max-width:380px;margin:0 auto">'
       +'<b>Dikunci pada:</b> '+(lockData.lockedAt||'—')+'<br>'
       +'<b>Dikunci oleh:</b> '+(lockData.lockedBy||'admin')+'<br><br>'
@@ -6116,8 +6122,8 @@ function renderEvaluatorPenilaian(){
     // OPD sudah kirim — tampilkan form penilaian
     html+='<div class="card" style="margin-bottom:16px">'
       +'<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #F1F5F9">'
-      +'<div><div style="font-weight:800;font-size:17px;color:#1A0A00">'+selUser.opd+'</div>'
-      +'<div style="font-size:12px;color:#64748B;margin-top:2px">'+selUser.nama+' | Tahun '+STATE.tahun+'</div>'
+      +'<div><div style="font-weight:800;font-size:17px;color:#1A0A00">'+escHtml(selUser.opd)+'</div>'
+      +'<div style="font-size:12px;color:#64748B;margin-top:2px">'+escHtml(selUser.nama)+' | Tahun '+STATE.tahun+'</div>'
       +'<div style="margin-top:8px;background:linear-gradient(135deg,#FFF5EE,#FEE9D8);border:1px solid rgba(139,0,0,0.2);border-radius:8px;padding:6px 12px;font-size:12px;color:#8B0000;font-weight:600">🔎 Evaluator: '+evNames+'</div>'
       +'</div>'
       +'<div style="text-align:right">'
@@ -6290,7 +6296,7 @@ function renderEvaluatorKriteria(){
   var aktTab=STATE.adminKritTab||"1";
 
   var html='<div class="page-header"><h2>📋 Detail Kriteria OPD</h2>'
-    +'<p>Tahun '+STATE.tahun+' &mdash; '+user.opd+'</p></div>'
+    +'<p>Tahun '+STATE.tahun+' &mdash; '+escHtml(user.opd)+'</p></div>'
     +'<div style="display:grid;grid-template-columns:240px 1fr;gap:20px;align-items:start">'
     +'<div class="card" style="padding:0;overflow:hidden">'
     +'<div style="padding:12px 16px;background:#F8FAFC;font-weight:700;font-size:12px;color:#1A0A00;text-transform:uppercase;letter-spacing:0.8px;border-bottom:1px solid #E2E8F0">OPD Ditugaskan</div>';
@@ -6326,11 +6332,11 @@ function renderEvaluatorKriteria(){
       html+='<div class="card" style="text-align:center;padding:48px;border:2px solid #FDE68A">'
         +'<div style="font-size:48px;margin-bottom:12px">⏳</div>'
         +'<div style="font-size:15px;font-weight:700;color:#92400E;margin-bottom:8px">OPD Belum Mengirim LKE</div>'
-        +'<div style="font-size:13px;color:#64748B"><b>'+selUser.opd+'</b> belum mengirimkan LKE ke APIP.</div></div>';
+        +'<div style="font-size:13px;color:#64748B"><b>'+escHtml(selUser.opd)+'</b> belum mengirimkan LKE ke APIP.</div></div>';
     } else {
       // Tab komponen
       html+='<div class="card" style="margin-bottom:16px;background:#FFF5EE;border:1px solid rgba(139,0,0,0.2)">'
-        +'<div style="font-weight:700;color:#8B0000;font-size:14px;margin-bottom:4px">'+selUser.opd+'</div>'
+        +'<div style="font-weight:700;color:#8B0000;font-size:14px;margin-bottom:4px">'+escHtml(selUser.opd)+'</div>'
         +'<div style="font-size:12px;color:#5A0000">Nilai: '+calcSel.total+' | Progress: '+calcSel.prog+'%</div>'
         +'</div>'
         +'<div class="card" style="padding:0;overflow:hidden">'
@@ -6362,12 +6368,12 @@ function renderEvaluatorTim(){
   // evaluator bisa menambah nama anggota timnya sendiri — dicantumkan di LKE)
   var evList=STATE.evaluators||[];
   var html='<div class="page-header"><h2>🏅 Tim Evaluator Saya</h2>'
-    +'<p>Tahun '+STATE.tahun+' &mdash; '+user.opd+'</p></div>'
+    +'<p>Tahun '+STATE.tahun+' &mdash; '+escHtml(user.opd)+'</p></div>'
     +'<div class="card">'
     +'<div style="font-size:14px;font-weight:700;color:#1A0A00;margin-bottom:6px">Susunan Tim Evaluator</div>'
     +'<p style="font-size:13px;color:#64748B;margin-bottom:6px">Masukkan nama dan jabatan anggota tim. Nama-nama ini akan otomatis tercantum dalam LKE yang dicetak.</p>'
     +'<div style="background:#FFF5EE;border:1px solid rgba(139,0,0,0.2);border-radius:10px;padding:10px 14px;margin-bottom:20px;font-size:12px;color:#8B0000">'
-    +'🔎 <b>Akun:</b> '+user.opd+' &nbsp;|&nbsp; <b>Tahun:</b> '+STATE.tahun+'</div>'
+    +'🔎 <b>Akun:</b> '+escHtml(user.opd)+' &nbsp;|&nbsp; <b>Tahun:</b> '+STATE.tahun+'</div>'
     +'<div id="evMsg"></div>'
     +'<div id="evList">';
 
@@ -6393,7 +6399,7 @@ function renderEvaluatorTim(){
     evList.forEach(function(ev,i){
       html+='<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:#FFF5EE;border-radius:8px;margin-bottom:6px;border:1px solid rgba(139,0,0,0.18)">'
         +'<div style="width:28px;height:28px;background:#8B0000;color:#D4AF37;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0">'+(i+1)+'</div>'
-        +'<div style="flex:1"><div style="font-weight:600;color:#1A0A00;font-size:13px">'+ev.nama+'</div>'
+        +'<div style="flex:1"><div style="font-weight:600;color:#1A0A00;font-size:13px">'+escHtml(ev.nama)+'</div>'
         +(ev.jabatan?'<div style="font-size:11px;color:#64748B">'+ev.jabatan+'</div>':'')+'</div>'
         +'<button class="btn btn-danger" style="font-size:11px;padding:4px 10px;flex-shrink:0" onclick="hapusEvaluator('+i+')">🗑️</button>'
         +'</div>';
@@ -6408,7 +6414,7 @@ function renderEvaluatorTim(){
     +(evList.length>0
       ?evList.map(function(ev,i){
           return '<div style="padding:6px 10px;background:white;border-radius:6px;margin-bottom:6px;font-size:12px;border:1px solid #6EE7B7">'
-            +'<b>'+(i+1)+'. '+ev.nama+'</b>'+(ev.jabatan?' — <span style="color:#374151">'+ev.jabatan+'</span>':"")+'</div>';
+            +'<b>'+(i+1)+'. '+escHtml(ev.nama)+'</b>'+(ev.jabatan?' — <span style="color:#374151">'+ev.jabatan+'</span>':"")+'</div>';
         }).join("")
       :'<div style="font-size:12px;color:#94A3B8;font-style:italic">Belum ada tim yang disimpan.</div>')
     +'</div>';
@@ -7393,7 +7399,7 @@ function renderAdminPeringkat(){
       html+='<div style="flex:1;min-width:175px;background:'+podBg[i]+';border-radius:16px;padding:18px 14px;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,0.12)">'
         +'<div style="font-size:30px;margin-bottom:2px">'+medals[i]+'</div>'
         +'<div style="font-size:10px;font-weight:700;color:'+podTxt[i]+';text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Peringkat '+(i+1)+'</div>'
-        +'<div style="font-size:13px;font-weight:800;color:'+podTxt[i]+';line-height:1.3;margin-bottom:4px">'+d.u.opd+'</div>'
+        +'<div style="font-size:13px;font-weight:800;color:'+podTxt[i]+';line-height:1.3;margin-bottom:4px">'+escHtml(d.u.opd)+'</div>'
         +'<div style="font-size:28px;font-weight:900;color:'+podTxt[i]+';margin:4px 0">'+d.nilaiAkhir.toFixed(2)+'</div>'
         +'<div style="background:rgba(255,255,255,0.5);border-radius:100px;padding:3px 12px;display:inline-block;font-size:12px;font-weight:800;color:'+podTxt[i]+'">'+pred.l+' &mdash; '+pred.d+'</div>'
         +'</div>';
@@ -7460,8 +7466,8 @@ function renderAdminPeringkat(){
     var bl=rank<=3?'border-left:3px solid #D4AF37;':'';
     html+='<tr style="background:'+bgRow+';'+bl+'border-bottom:1px solid #F1F5F9">'
       +'<td style="text-align:center;padding:10px 8px;font-size:'+(rank<=3?'17':'12')+'px;font-weight:700">'+(rank<=3?medals[rank-1]:rank)+'</td>'
-      +'<td style="padding:10px 12px"><div style="font-weight:700;color:#1A0A00;font-size:13px">'+d.u.opd+'</div>'
-      +'<div style="font-size:10px;color:#64748B;margin-top:1px">'+d.u.nama+'</div></td>'
+      +'<td style="padding:10px 12px"><div style="font-weight:700;color:#1A0A00;font-size:13px">'+escHtml(d.u.opd)+'</div>'
+      +'<div style="font-size:10px;color:#64748B;margin-top:1px">'+escHtml(d.u.nama)+'</div></td>'
       +'<td style="text-align:center;padding:8px"><b>'+d.k1.toFixed(2)+'</b></td>'
       +'<td style="padding:4px 6px;text-align:center">'+pctBadge(d.k1,30)+'</td>'
       +'<td style="text-align:center;padding:8px"><b>'+d.k2.toFixed(2)+'</b></td>'
@@ -7535,7 +7541,7 @@ function printPeringkat(){
       var trClass=rank<=3?'class="gold"':'';
       html+='<tr '+trClass+'>'
         +'<td style="font-weight:700;font-size:'+(rank<=3?'12':'9')+'px">'+rank+'</td>'
-        +'<td style="text-align:left"><b>'+d.u.opd+'</b>'+(d.komponenApip?'':' <b>*</b>')+'</td>'
+        +'<td style="text-align:left"><b>'+escHtml(d.u.opd)+'</b>'+(d.komponenApip?'':' <b>*</b>')+'</td>'
         +'<td>'+d.k1.toFixed(2)+'</td><td>'+((d.k1/30)*100).toFixed(1)+'%</td>'
         +'<td>'+d.k2.toFixed(2)+'</td><td>'+((d.k2/30)*100).toFixed(1)+'%</td>'
         +'<td>'+d.k3.toFixed(2)+'</td><td>'+((d.k3/15)*100).toFixed(1)+'%</td>'
@@ -7696,7 +7702,7 @@ function renderAdminEvaluator(){
     evList.forEach(function(ev,i){
       html+='<div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:#FFF5EE;border-radius:8px;margin-bottom:8px;border:1px solid rgba(212,175,55,0.25)">'
         +'<div style="width:30px;height:30px;background:linear-gradient(135deg,#8B0000,#5A0000);color:#D4AF37;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0">'+(i+1)+'</div>'
-        +'<div style="flex:1"><div style="font-weight:700;color:#1A0A00;font-size:13px">'+ev.nama+'</div>'
+        +'<div style="flex:1"><div style="font-weight:700;color:#1A0A00;font-size:13px">'+escHtml(ev.nama)+'</div>'
         +(ev.jabatan?'<div style="font-size:11px;color:#6B5A4E">'+ev.jabatan+'</div>':'')+'</div>'
         +'<button class="btn btn-danger" style="font-size:11px;padding:4px 10px;flex-shrink:0" onclick="hapusEvaluator('+i+')">🗑️ Hapus</button>'
         +'</div>';
@@ -7867,7 +7873,7 @@ function renderAdminPenilaian(){
       +'<div style="font-size:48px;margin-bottom:12px">🔒</div>'
       +'<div style="font-size:15px;font-weight:700;color:#92400E;margin-bottom:8px">OPD Ini Telah Dikunci</div>'
       +'<div style="font-size:13px;color:#64748B;margin-bottom:16px">'
-      +'<b>'+selUser.opd+'</b> telah dikunci. Penilaian tidak dapat dilakukan atau diubah selama masih terkunci.</div>'
+      +'<b>'+escHtml(selUser.opd)+'</b> telah dikunci. Penilaian tidak dapat dilakukan atau diubah selama masih terkunci.</div>'
       +'<div style="background:#FEF9C3;border:1px solid #FDE68A;border-radius:10px;padding:12px 16px;font-size:12px;color:#92400E;text-align:left;max-width:380px;margin:0 auto">'
       +'<b>Dikunci pada:</b> '+(lockDataAdm.lockedAt||'—')+'<br>'
       +'<b>Dikunci oleh:</b> '+(lockDataAdm.lockedBy||'admin')+'<br><br>'
@@ -7880,8 +7886,8 @@ function renderAdminPenilaian(){
     // Header ringkasan OPD
     html+='<div class="card" style="margin-bottom:16px">'
       +'<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #F1F5F9">'
-      +'<div><div style="font-weight:800;font-size:17px;color:#1A0A00">'+selUser.opd+'</div>'
-      +'<div style="font-size:12px;color:#64748B;margin-top:2px">'+selUser.nama+' | Tahun '+STATE.tahun+'</div>'
+      +'<div><div style="font-weight:800;font-size:17px;color:#1A0A00">'+escHtml(selUser.opd)+'</div>'
+      +'<div style="font-size:12px;color:#64748B;margin-top:2px">'+escHtml(selUser.nama)+' | Tahun '+STATE.tahun+'</div>'
       +(evNames?'<div style="margin-top:6px;background:linear-gradient(135deg,#FFF5EE,#FEE9D8);border:1px solid rgba(139,0,0,0.2);border-radius:8px;padding:6px 12px;font-size:12px;color:#8B0000;font-weight:600">👤 Tim Evaluator: '+evNames+'</div>':'<div style="margin-top:6px;background:#FEF3C7;border:1px solid #FDE68A;border-radius:8px;padding:6px 12px;font-size:12px;color:#92400E;font-weight:600">⚠️ Tim Evaluator belum diisi!</div>')
       +'</div>'
       +'<div style="display:flex;align-items:center;gap:16px">'
@@ -8554,8 +8560,8 @@ function getTemuanRekomendasiHTML(catatanAdmin){
       bi2++;
       html+='<tr style="'+(bi2%2===0?'background:#FDF7F2':'')+'">'
         +'<td style="text-align:center;color:#94A3B8;border:1px solid #F1E8E0;padding:5px 4px">'+bi2+'</td>'
-        +'<td style="background:#FFFBFB;color:#7F1D1D;border:1px solid #F1E8E0;line-height:1.6;padding:6px 8px;vertical-align:top">'+(b.temuan||'—')+'</td>'
-        +'<td style="background:#F0FDF4;color:#064E3B;border:1px solid #F1E8E0;line-height:1.6;padding:6px 8px;vertical-align:top">'+(b.rekomendasi||'—')+'</td>'
+        +'<td style="background:#FFFBFB;color:#7F1D1D;border:1px solid #F1E8E0;line-height:1.6;padding:6px 8px;vertical-align:top">'+escHtml((b.temuan||'—'))+'</td>'
+        +'<td style="background:#F0FDF4;color:#064E3B;border:1px solid #F1E8E0;line-height:1.6;padding:6px 8px;vertical-align:top">'+escHtml((b.rekomendasi||'—'))+'</td>'
         +'</tr>';
     });
     html+='</tbody></table></div>';
@@ -8587,7 +8593,7 @@ function getEvaluatorPageHTML(evList,tahun,evaluasiOleh){
       html+='<div class="ev-item">'
         +'<div class="ev-no">'+(i+1)+'</div>'
         +'<div class="ev-info">'
-        +'<div style="font-weight:700;font-size:12px;color:#5A0000">'+ev.nama+'</div>'
+        +'<div style="font-weight:700;font-size:12px;color:#5A0000">'+escHtml(ev.nama)+'</div>'
         +(ev.jabatan?'<div style="font-size:10px;color:#374151;margin-top:2px">'+ev.jabatan+'</div>':"")
         +'<span class="ev-sign"></span>'
         +'</div></div>';
@@ -8599,7 +8605,7 @@ function getEvaluatorPageHTML(evList,tahun,evaluasiOleh){
       html+='<div class="ev-item">'
         +'<div class="ev-no">'+(i+1)+'</div>'
         +'<div class="ev-info">'
-        +'<div style="font-weight:700;font-size:12px;color:#5A0000">'+nama+'</div>'
+        +'<div style="font-weight:700;font-size:12px;color:#5A0000">'+escHtml(nama)+'</div>'
         +'<span class="ev-sign"></span>'
         +'</div></div>';
     });
@@ -8735,7 +8741,7 @@ function getKomponenDetailHTML(jaw,calc,jawEval,calcEval){
           :'<td style="text-align:center"><b>'+skorEval+'</b></td>'
         )
         +'<td style="text-align:center"><b style="font-size:9px;color:'+pctColor+'">'+pctSubEval+'%</b></td>'
-        +'<td style="font-size:8px">'+(subEntry.catatan||subEntryMandiri.catatan||"")+'</td>'
+        +'<td style="font-size:8px">'+escHtml(subEntry.catatan||subEntryMandiri.catatan||"")+'</td>'
         +'</tr>';
 
       getCriterias(sub.id).forEach(function(c){
@@ -8797,13 +8803,13 @@ function _renderMandiriPrint(win,user,jaw,tahun,orient){
   var tanggal=new Date().toLocaleDateString('id-ID',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
   var katAkip=KATEGORI_AKIP[pred.l]||{};
   var html='<!DOCTYPE html><html><head><meta charset="UTF-8">'
-    +'<title>LKE Mandiri — '+user.opd+' '+tahun+'</title>'
+    +'<title>LKE Mandiri — '+escHtml(user.opd)+' '+tahun+'</title>'
     +'<style>'+_getPrintCSS(orient)+'</style></head><body>'
     +'<div class="hdr"><h1>LEMBAR KERJA EVALUASI (LKE) SAKIP — PENILAIAN MANDIRI OPD</h1>'
-    +'<p>'+user.opd+' &nbsp;|&nbsp; Tahun Evaluasi: '+tahun+' &nbsp;|&nbsp; Dicetak: '+tanggal+'</p></div>'
+    +'<p>'+escHtml(user.opd)+' &nbsp;|&nbsp; Tahun Evaluasi: '+tahun+' &nbsp;|&nbsp; Dicetak: '+tanggal+'</p></div>'
     +'<div class="section"><h2>\uD83D\uDCCA Ringkasan Penilaian Mandiri</h2>'
     +'<table><tr>'
-    +'<td style="width:22%"><b>OPD</b></td><td colspan="3">'+user.opd+'</td>'
+    +'<td style="width:22%"><b>OPD</b></td><td colspan="3">'+escHtml(user.opd)+'</td>'
     +'</tr><tr>'
     +'<td><b>Nilai Mandiri</b></td><td><b style="font-size:15px;color:#000">'+calc.total+'</b></td>'
     +'<td style="width:22%"><b>Tahun</b></td><td>'+tahun+'</td>'
@@ -8865,8 +8871,8 @@ function printKomponen(kNo){
         var jawColor=jw.jawaban==='Ya'||jw.jawaban==='A'?'color:#000;':jw.jawaban==='Tidak'?'color:#000;':'';
         html+='<tr><td>'+c.no+'</td><td>'+c.label+'</td>'
           +'<td><b style="'+jawColor+'">'+(jw.jawaban||"—")+'</b></td>'
-          +'<td>'+(jw.catatan||"—")+'</td>'
-          +'<td>'+(jw.bukti?'<a href="'+jw.bukti+'" target="_blank">🔗 Lihat</a>':jw.bukti||"—")+'</td></tr>';
+          +'<td>'+escHtml(jw.catatan||"—")+'</td>'
+          +'<td>'+(jw.bukti?'<a href="'+_urlAman(jw.bukti)+'" target="_blank">🔗 Lihat</a>':jw.bukti||"—")+'</td></tr>';
       });
     });
     html+='</tbody></table>'
@@ -9860,8 +9866,8 @@ function renderAdminJejakEvaluator(){
       +'<div style="display:flex;align-items:center;gap:12px">'
       +'<div style="width:40px;height:40px;background:linear-gradient(135deg,#D4AF37,#F5D770);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;color:#1A0A00;flex-shrink:0">'
       +(ev.nama&&ev.nama.length?ev.nama[0].toUpperCase():'?')+'</div>'
-      +'<div><div style="font-size:15px;font-weight:800;color:#D4AF37">'+ev.nama+'</div>'
-      +'<div style="font-size:11px;color:rgba(255,255,255,0.6)">'+ev.opd+'&nbsp;|&nbsp;Akun: '+ev.akun+'</div></div></div>'
+      +'<div><div style="font-size:15px;font-weight:800;color:#D4AF37">'+escHtml(ev.nama)+'</div>'
+      +'<div style="font-size:11px;color:rgba(255,255,255,0.6)">'+escHtml(ev.opd)+'&nbsp;|&nbsp;Akun: '+ev.akun+'</div></div></div>'
       +'<div style="display:flex;gap:8px;align-items:center">'
       +'<span style="background:#D1FAE5;color:#065F46;padding:4px 12px;border-radius:100px;font-size:12px;font-weight:700">✅ '+sudahNilai+' dikirim</span>'
       +(draftNilai>0?'<span style="background:#FEF3C7;color:#92400E;padding:4px 12px;border-radius:100px;font-size:12px;font-weight:700">💾 '+draftNilai+' draft</span>':'')
@@ -10159,11 +10165,11 @@ function _raRows(items, role, screen, opdId, showTahun){
         +'</td>';
     } else if(sv==='Menunggu Verifikasi'){
       tdBukti='<td style="padding:6px 8px;font-size:11px;vertical-align:top;border:1px solid #E2E8F0">'
-        +(item.bukti?'<a href="'+escHtml(item.bukti)+'" target="_blank" style="color:#1D4ED8;text-decoration:underline;word-break:break-all;font-size:10px">📎 Lihat</a>':'<span style="color:#94A3B8">—</span>')
+        +(item.bukti?'<a href="'+_urlAman(item.bukti)+'" target="_blank" style="color:#1D4ED8;text-decoration:underline;word-break:break-all;font-size:10px">📎 Lihat</a>':'<span style="color:#94A3B8">—</span>')
         +'</td>';
     } else {
       tdBukti='<td style="padding:6px 8px;font-size:11px;vertical-align:top;border:1px solid #E2E8F0">'
-        +(item.bukti?'<a href="'+escHtml(item.bukti)+'" target="_blank" style="color:#1D4ED8;text-decoration:underline;word-break:break-all;font-size:10px">📎 Lihat Bukti</a>':'<span style="color:#94A3B8">—</span>')
+        +(item.bukti?'<a href="'+_urlAman(item.bukti)+'" target="_blank" style="color:#1D4ED8;text-decoration:underline;word-break:break-all;font-size:10px">📎 Lihat Bukti</a>':'<span style="color:#94A3B8">—</span>')
         +(sv==='Ditolak'&&item.catatanAdmin?'<div style="font-size:10px;color:#991B1B;margin-top:2px;font-style:italic">⚠️ Catatan: '+escHtml(item.catatanAdmin)+'</div>':'')
         +'</td>';
     }
@@ -11125,7 +11131,7 @@ function _printRekapRACommon(users, raAll, role){
           +'<td style="color:#000">'+escHtml(item.rekomendasi||'—')+'</td>'
           +'<td>'+escHtml(item.rencanaAksi||'—')+'</td>'
           +'<td>'+escHtml(item.penanggungjawab||'—')+'</td>'
-          +'<td>'+(item.bukti?'<a href="'+item.bukti+'" style="color:#000;font-size:6px;word-break:break-all">'+item.bukti+'</a>':'—')+'</td>'
+          +'<td>'+(item.bukti?'<a href="'+_urlAman(item.bukti)+'" style="color:#000;font-size:6px;word-break:break-all">'+escHtml(item.bukti)+'</a>':'—')+'</td>'
           +'<td style="text-align:center"><span class="'+svCls+'">'+svLabel+'</span>'
           +(sv==='Ditolak'&&item.catatanAdmin?'<br><span style="font-size:5.5px;color:#000;font-style:italic">'+escHtml(item.catatanAdmin)+'</span>':'')
           +'</td></tr>';
