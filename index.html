@@ -11173,7 +11173,7 @@ function doTambahSub(){
       } else { msg.innerHTML='<div class="err-alert">❌ '+escHtml(res.message)+'</div>'; }
     })
     .withFailureHandler(function(e){msg.innerHTML='<div class="err-alert">❌ Error: '+escHtml(e.message)+'</div>';})
-    .saveKriteriaCustom([{id:id,lv:"S",no:no,label:label,bobot:parseFloat(bobot),k:kNo,sub:"",tipe:"",info:"",action:"upsert"}]);
+    .saveKriteriaCustom([{id:id,lv:"S",no:no,label:label,bobot:parseFloat(bobot),k:kNo,sub:"",tipe:"",info:"",action:"upsert"}],STATE.tahun);
 }
 function showTambahKriteria(subId,subLabel){
   document.getElementById("formTambahKriteria").style.display="block";
@@ -11207,7 +11207,7 @@ function doTambahKriteria(){
       } else { msg.innerHTML='<div class="err-alert">❌ '+escHtml(res.message)+'</div>'; }
     })
     .withFailureHandler(function(e){msg.innerHTML='<div class="err-alert">❌ Error: '+escHtml(e.message)+'</div>';})
-    .saveKriteriaCustom([{id:id,lv:"C",no:no,sub:subId,k:kNo,label:label,tipe:tipe,info:info,bobot:"",action:"upsert"}]);
+    .saveKriteriaCustom([{id:id,lv:"C",no:no,sub:subId,k:kNo,label:label,tipe:tipe,info:info,bobot:"",action:"upsert"}],STATE.tahun);
 }
 function hapusKriteria(id,label){
   _sakipConfirm("Hapus kriteria ini?\n\n\""+label+"\"\n\nPerubahan ini PERMANEN untuk semua pengguna.", function(){
@@ -11222,7 +11222,7 @@ function hapusKriteria(id,label){
       } else { showSaveStatus("❌ "+res.message); }
     })
     .withFailureHandler(function(e){showSaveStatus("❌ Error: "+e.message);})
-    .saveKriteriaCustom([{id:id,lv:"C",action:"delete",no:"",label:"",tipe:"",info:"",bobot:"",k:"",sub:""}]);
+    .saveKriteriaCustom([{id:id,lv:"C",action:"delete",no:"",label:"",tipe:"",info:"",bobot:"",k:"",sub:""}],STATE.tahun);
   }); // end _sakipConfirm
 }
 
@@ -11246,7 +11246,7 @@ function hapusSub(id,label){
       } else { showSaveStatus("❌ "+res.message); }
     })
     .withFailureHandler(function(e){showSaveStatus("❌ Error: "+e.message);})
-    .saveKriteriaCustom(toRemove);
+    .saveKriteriaCustom(toRemove,STATE.tahun);
   }); // end _sakipConfirm
 }
 
@@ -11296,7 +11296,7 @@ function doTambahKomp(){
       } else { msg.innerHTML='<div class="err-alert">❌ '+escHtml(res.message)+'</div>'; }
     })
     .withFailureHandler(function(e){msg.innerHTML='<div class="err-alert">❌ Error: '+escHtml(e.message)+'</div>';})
-    .saveKriteriaCustom([{id:id,lv:'K',no:noStr,label:label,bobot:parseFloat(bobot),k:'',sub:'',tipe:'',info:'',action:'upsert'}]);
+    .saveKriteriaCustom([{id:id,lv:'K',no:noStr,label:label,bobot:parseFloat(bobot),k:'',sub:'',tipe:'',info:'',action:'upsert'}],STATE.tahun);
 }
 
 function showEditKomp(no,label,bobot){
@@ -11335,7 +11335,7 @@ function doEditKomp(){
       } else { msg.innerHTML='<div class="err-alert">❌ '+escHtml(res.message)+'</div>'; }
     })
     .withFailureHandler(function(e){msg.innerHTML='<div class="err-alert">❌ Error: '+escHtml(e.message)+'</div>';})
-    .saveKriteriaCustom([{id:no,lv:'K',no:no,label:label,bobot:parseFloat(bobot),k:'',sub:'',tipe:'',info:'',action:'upsert'}]);
+    .saveKriteriaCustom([{id:no,lv:'K',no:no,label:label,bobot:parseFloat(bobot),k:'',sub:'',tipe:'',info:'',action:'upsert'}],STATE.tahun);
 }
 
 function hapusKomp(no,label){
@@ -11373,7 +11373,7 @@ function hapusKomp(no,label){
           } else { showSaveStatus('❌ '+res.message); }
         })
         .withFailureHandler(function(e){showSaveStatus('❌ Error: '+e.message);})
-        .saveKriteriaCustom(toRemove);
+        .saveKriteriaCustom(toRemove,STATE.tahun);
     }
   );
 }
@@ -11414,7 +11414,7 @@ function doEditSub(){
       } else { msg.innerHTML='<div class="err-alert">❌ '+escHtml(res.message)+'</div>'; }
     })
     .withFailureHandler(function(e){msg.innerHTML='<div class="err-alert">❌ Error: '+escHtml(e.message)+'</div>';})
-    .saveKriteriaCustom([{id:id,lv:"S",no:no,label:label,bobot:parseFloat(bobot),k:sub.k||"",sub:"",tipe:"",info:"",action:"upsert"}]);
+    .saveKriteriaCustom([{id:id,lv:"S",no:no,label:label,bobot:parseFloat(bobot),k:sub.k||"",sub:"",tipe:"",info:"",action:"upsert"}],STATE.tahun);
 }
 
 function showEditKriteria(id,no,label,tipe,info){
@@ -11454,7 +11454,7 @@ function doEditKriteria(){
       } else { msg.innerHTML='<div class="err-alert">❌ '+escHtml(res.message)+'</div>'; }
     })
     .withFailureHandler(function(e){msg.innerHTML='<div class="err-alert">❌ Error: '+escHtml(e.message)+'</div>';})
-    .saveKriteriaCustom([{id:id,lv:"C",no:no,sub:crit.sub||"",k:crit.k||"",label:label,tipe:tipe,info:info,bobot:"",action:"upsert"}]);
+    .saveKriteriaCustom([{id:id,lv:"C",no:no,sub:crit.sub||"",k:crit.k||"",label:label,tipe:tipe,info:info,bobot:"",action:"upsert"}],STATE.tahun);
 }
 
 // ================================================================
