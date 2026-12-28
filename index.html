@@ -1702,12 +1702,22 @@ function doLogin(){
 // ================================================================
 // HELPER — Load data sesuai role (dipakai oleh doLogin)
 // ================================================================
+// Pakai data yang sudah ikut di jawaban login; bila tidak ada, minta ke server
+function _sumberData(res){
+  if(!res.init) return google.script.run;
+  var ok, r={
+    withSuccessHandler:function(f){ok=f;return r;},
+    withFailureHandler:function(){return r;}
+  };
+  r.getInitDataAdmin=r.getInitDataEvaluator=r.getInitDataUser=function(){ setTimeout(function(){ok(res.init);},0); };
+  return r;
+}
 function loadDataByRole(res,goApp){
   var tahun=res.tahun||STATE.tahun;
   // ── PERCEPATAN: 1 round-trip per role ──
   // Role 'viewer' (Peninjau) memakai data yang SAMA persis dengan admin (read-only di UI)
   if(res.user.role==="admin"||res.user.role==="viewer"){
-    google.script.run
+    _sumberData(res)
       .withSuccessHandler(function(r){
         if(!r||!r.success){
           showSaveStatus('⚠️ Sebagian data gagal dimuat. Klik 🔄 Refresh di menu admin.');
@@ -1757,7 +1767,7 @@ function loadDataByRole(res,goApp){
       .getInitDataAdmin(tahun);
 
   } else if(res.user.role==="evaluator"){
-    google.script.run
+    _sumberData(res)
       .withSuccessHandler(function(r){
         if(!r.success){goApp("evaluator_rekap");return;}
         // ── PERF FRONTEND: isi STATE kritis dulu → render → normalisasi berat di background ──
@@ -1795,7 +1805,7 @@ function loadDataByRole(res,goApp){
       .getInitDataEvaluator(res.user.id, tahun);
 
   } else {
-    google.script.run
+    _sumberData(res)
       .withSuccessHandler(function(r){
         if(!r.success){goApp("dashboard");return;}
         // ── PERF FRONTEND: isi STATE kritis → render → normalisasi di background ──
