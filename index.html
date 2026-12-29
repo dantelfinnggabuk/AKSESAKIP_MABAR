@@ -864,7 +864,7 @@ const PANDUAN_SUB = [
   {v:"AA",n:100,min:100,max:100,extra:"dipertahankan >=5 tahun"},
   {v:"A", n:90, min:100,max:100,extra:"dipertahankan >=1 tahun"},
   {v:"BB",n:80, min:100,max:100,extra:"sesuai mandat nasional"},
-  {v:"B", n:70, min:76, max:100,extra:">75%-100% terpenuhi"},
+  {v:"B", n:70, min:76, max:100,extra:">75%-<100% terpenuhi"},
   {v:"CC",n:60, min:51, max:75, extra:">50%-75% terpenuhi"},
   {v:"C", n:50, min:26, max:50, extra:">25%-50% terpenuhi"},
   {v:"D", n:30, min:1,  max:25, extra:">0%-25% terpenuhi"},
@@ -893,6 +893,7 @@ const PANDUAN_SUB = [
 // memilih nilai yang menyimpang dari pedoman, baik lewat klik tombol
 // yang sudah di-nonaktifkan di render maupun lewat cara lain apa pun.
 // ================================================================
+function _isRoleOpd(){return !!(STATE.user&&STATE.user.role==="user");}
 function getAllowedNilaiSubForPct(pct){
   var p=parseFloat(pct); if(isNaN(p))p=0;
   if(p>=100) return ["AA","A","BB"];
@@ -992,7 +993,7 @@ const PANDUAN_POPUP = [
     {v:"AA",n:100,desc:"Jika seluruh kriteria telah terpenuhi (100%) dan telah dipertahankan dalam setidaknya 5 tahun terakhir."},
     {v:"A", n:90, desc:"Jika seluruh kriteria telah terpenuhi (100%) dan telah dipertahankan dalam setidaknya 1 tahun terakhir."},
     {v:"BB",n:80, desc:"Jika kualitas seluruh kriteria telah terpenuhi (100%) sesuai dengan mandat kebijakan nasional."},
-    {v:"B", n:70, desc:"Jika kualitas sebagian besar kriteria telah terpenuhi (>75% - 100%)."},
+    {v:"B", n:70, desc:"Jika kualitas sebagian besar kriteria telah terpenuhi (>75% - <100%)."},
     {v:"CC",n:60, desc:"Jika kualitas sebagian besar kriteria telah terpenuhi (>50% - 75%)."},
     {v:"C", n:50, desc:"Jika kualitas sebagian kecil kriteria telah terpenuhi (>25% - 50%)."},
     {v:"D", n:30, desc:"Jika kriteria penilaian akuntabilitas kinerja telah mulai dipenuhi (>0% - 25%)."},
@@ -1002,7 +1003,7 @@ const PANDUAN_POPUP = [
     {v:"AA",n:100,desc:"Jika kualitas seluruh kriteria telah terpenuhi (100%) dan terdapat upaya inovatif serta layak menjadi percontohan secara nasional."},
     {v:"A", n:90, desc:"Jika kualitas seluruh kriteria telah terpenuhi (100%) dan terdapat beberapa upaya yang bisa dihargai dari pemenuhan kriteria tersebut."},
     {v:"BB",n:80, desc:"Jika kualitas seluruh kriteria telah terpenuhi (100%) sesuai dengan mandat kebijakan nasional."},
-    {v:"B", n:70, desc:"Jika kualitas sebagian besar kriteria telah terpenuhi (>75% - 100%)."},
+    {v:"B", n:70, desc:"Jika kualitas sebagian besar kriteria telah terpenuhi (>75% - <100%)."},
     {v:"CC",n:60, desc:"Jika kualitas sebagian besar kriteria telah terpenuhi (>50% - 75%)."},
     {v:"C", n:50, desc:"Jika kualitas sebagian kecil kriteria telah terpenuhi (>25% - 50%)."},
     {v:"D", n:30, desc:"Jika kriteria penilaian akuntabilitas kinerja telah mulai dipenuhi (>0% - 25%)."},
@@ -1012,7 +1013,7 @@ const PANDUAN_POPUP = [
     {v:"AA",n:100,desc:"Jika kualitas seluruh kriteria telah terpenuhi (100%) dan terdapat upaya inovatif serta layak menjadi percontohan secara nasional."},
     {v:"A", n:90, desc:"Jika kualitas seluruh kriteria telah terpenuhi (100%) dan terdapat beberapa upaya yang bisa dihargai dari pemenuhan kriteria tersebut."},
     {v:"BB",n:80, desc:"Jika kualitas seluruh kriteria telah terpenuhi (100%) sesuai dengan mandat kebijakan nasional."},
-    {v:"B", n:70, desc:"Jika kualitas sebagian besar kriteria telah terpenuhi (>75% - 100%)."},
+    {v:"B", n:70, desc:"Jika kualitas sebagian besar kriteria telah terpenuhi (>75% - <100%)."},
     {v:"CC",n:60, desc:"Jika kualitas sebagian besar kriteria telah terpenuhi (>50% - 75%)."},
     {v:"C", n:50, desc:"Jika kualitas sebagian kecil kriteria telah terpenuhi (>25% - 50%)."},
     {v:"D", n:30, desc:"Jika kriteria penilaian akuntabilitas kinerja telah mulai dipenuhi (>0% - 25%)."},
@@ -1067,7 +1068,7 @@ function getPctKriteria(subId,jaw){
 // Hitung otomatis nilai sub berdasarkan % kriteria jika belum dipilih manual
 // Sesuai tabel kriteria resmi:
 // BB = 100%         (seluruh kriteria terpenuhi sesuai mandat kebijakan nasional)
-// B  = >75% - 100%  (sebagian besar kriteria terpenuhi)
+// B  = >75% - <100%  (sebagian besar kriteria terpenuhi)
 // CC = >50% - 75%   (sebagian besar kriteria terpenuhi >50%)
 // C  = >25% - 50%   (sebagian kecil kriteria terpenuhi)
 // D  = >0%  - 25%   (kriteria mulai dipenuhi)
@@ -1292,7 +1293,7 @@ const FAQ_DATA = [
     a:`Setiap halaman komponen terdiri dari beberapa Sub-Komponen. Klik header Sub-Komponen untuk membuka atau menutup panel pengisiannya.<br><br><table style='width:100%;border-collapse:collapse;font-size:11px'><tr style='background:#8B0000;color:white'><th style='padding:4px;border:1px solid #ccc'>Elemen</th><th style='padding:4px;border:1px solid #ccc'>Keterangan</th></tr><tr><td style='padding:4px;border:1px solid #ccc'>Judul Sub-Komponen</td><td style='padding:4px;border:1px solid #ccc'>Klik untuk expand/collapse panel pengisian sub-komponen</td></tr><tr><td style='padding:4px;border:1px solid #ccc'>Bobot</td><td style='padding:4px;border:1px solid #ccc'>Bobot nilai sub-komponen terhadap total nilai komponen</td></tr><tr><td style='padding:4px;border:1px solid #ccc'>% Capaian</td><td style='padding:4px;border:1px solid #ccc'>Persentase kriteria yang sudah diisi dalam sub-komponen ini (real-time)</td></tr><tr><td style='padding:4px;border:1px solid #ccc'>Nilai Sub-Komponen</td><td style='padding:4px;border:1px solid #ccc'>Pilih nilai AA, A, BB, B, CC, C, D, atau E untuk sub-komponen. Tersedia tombol "Panduan Nilai" untuk referensi</td></tr><tr><td style='padding:4px;border:1px solid #ccc'>Catatan Sub-Komponen</td><td style='padding:4px;border:1px solid #ccc'>Kolom teks untuk alasan/catatan pemilihan nilai sub-komponen</td></tr><tr><td style='padding:4px;border:1px solid #ccc'>Daftar Kriteria</td><td style='padding:4px;border:1px solid #ccc'>Daftar pertanyaan kriteria dengan pilihan jawaban 0% s/d 100%</td></tr><tr><td style='padding:4px;border:1px solid #ccc'>Kolom Bukti</td><td style='padding:4px;border:1px solid #ccc'>Link URL bukti dokumen pendukung (opsional)</td></tr></table>`},
   {roles:['opd','user','evaluator'], kw:[`skala nilai`,`aa a bb b cc c d e`,`arti predikat sub komponen`,`skor sub komponen`],
     q:`3.4.2 Skala Nilai Sub-Komponen`,
-    a:`Nilai sub-komponen menggunakan skala standar evaluasi AKIP:<br><br><table style='width:100%;border-collapse:collapse;font-size:11px'><tr style='background:#8B0000;color:white'><th style='padding:4px;border:1px solid #ccc'>Nilai</th><th style='padding:4px;border:1px solid #ccc'>Skor</th><th style='padding:4px;border:1px solid #ccc'>% Capaian</th><th style='padding:4px;border:1px solid #ccc'>Kriteria</th></tr><tr><td style='padding:4px;border:1px solid #ccc'>AA</td><td style='padding:4px;border:1px solid #ccc'>100</td><td style='padding:4px;border:1px solid #ccc'>100%</td><td style='padding:4px;border:1px solid #ccc'>Seluruh kriteria terpenuhi dan dipertahankan minimal 5 tahun terakhir</td></tr><tr><td style='padding:4px;border:1px solid #ccc'>A</td><td style='padding:4px;border:1px solid #ccc'>90</td><td style='padding:4px;border:1px solid #ccc'>100%</td><td style='padding:4px;border:1px solid #ccc'>Seluruh kriteria terpenuhi dan dipertahankan minimal 1 tahun terakhir</td></tr><tr><td style='padding:4px;border:1px solid #ccc'>BB</td><td style='padding:4px;border:1px solid #ccc'>80</td><td style='padding:4px;border:1px solid #ccc'>100%</td><td style='padding:4px;border:1px solid #ccc'>Kualitas seluruh kriteria terpenuhi sesuai mandat kebijakan nasional</td></tr><tr><td style='padding:4px;border:1px solid #ccc'>B</td><td style='padding:4px;border:1px solid #ccc'>70</td><td style='padding:4px;border:1px solid #ccc'>&gt;75%-100%</td><td style='padding:4px;border:1px solid #ccc'>Kualitas sebagian besar kriteria terpenuhi (&gt;75%-100%)</td></tr><tr><td style='padding:4px;border:1px solid #ccc'>CC</td><td style='padding:4px;border:1px solid #ccc'>60</td><td style='padding:4px;border:1px solid #ccc'>&gt;50%-75%</td><td style='padding:4px;border:1px solid #ccc'>Kualitas sebagian besar kriteria terpenuhi (&gt;50%-75%)</td></tr><tr><td style='padding:4px;border:1px solid #ccc'>C</td><td style='padding:4px;border:1px solid #ccc'>50</td><td style='padding:4px;border:1px solid #ccc'>&gt;25%-50%</td><td style='padding:4px;border:1px solid #ccc'>Kualitas sebagian kecil kriteria terpenuhi (&gt;25%-50%)</td></tr><tr><td style='padding:4px;border:1px solid #ccc'>D</td><td style='padding:4px;border:1px solid #ccc'>30</td><td style='padding:4px;border:1px solid #ccc'>&gt;0%-25%</td><td style='padding:4px;border:1px solid #ccc'>Kriteria penilaian mulai dipenuhi (&gt;0%-25%)</td></tr><tr><td style='padding:4px;border:1px solid #ccc'>E</td><td style='padding:4px;border:1px solid #ccc'>0</td><td style='padding:4px;border:1px solid #ccc'>0%</td><td style='padding:4px;border:1px solid #ccc'>Tidak ada upaya sama sekali dalam pemenuhan kriteria</td></tr></table>`},
+    a:`Nilai sub-komponen menggunakan skala standar evaluasi AKIP:<br><br><table style='width:100%;border-collapse:collapse;font-size:11px'><tr style='background:#8B0000;color:white'><th style='padding:4px;border:1px solid #ccc'>Nilai</th><th style='padding:4px;border:1px solid #ccc'>Skor</th><th style='padding:4px;border:1px solid #ccc'>% Capaian</th><th style='padding:4px;border:1px solid #ccc'>Kriteria</th></tr><tr><td style='padding:4px;border:1px solid #ccc'>AA</td><td style='padding:4px;border:1px solid #ccc'>100</td><td style='padding:4px;border:1px solid #ccc'>100%</td><td style='padding:4px;border:1px solid #ccc'>Seluruh kriteria terpenuhi dan dipertahankan minimal 5 tahun terakhir</td></tr><tr><td style='padding:4px;border:1px solid #ccc'>A</td><td style='padding:4px;border:1px solid #ccc'>90</td><td style='padding:4px;border:1px solid #ccc'>100%</td><td style='padding:4px;border:1px solid #ccc'>Seluruh kriteria terpenuhi dan dipertahankan minimal 1 tahun terakhir</td></tr><tr><td style='padding:4px;border:1px solid #ccc'>BB</td><td style='padding:4px;border:1px solid #ccc'>80</td><td style='padding:4px;border:1px solid #ccc'>100%</td><td style='padding:4px;border:1px solid #ccc'>Kualitas seluruh kriteria terpenuhi sesuai mandat kebijakan nasional</td></tr><tr><td style='padding:4px;border:1px solid #ccc'>B</td><td style='padding:4px;border:1px solid #ccc'>70</td><td style='padding:4px;border:1px solid #ccc'>&gt;75%-&lt;100%</td><td style='padding:4px;border:1px solid #ccc'>Kualitas sebagian besar kriteria terpenuhi (&gt;75%-&lt;100%)</td></tr><tr><td style='padding:4px;border:1px solid #ccc'>CC</td><td style='padding:4px;border:1px solid #ccc'>60</td><td style='padding:4px;border:1px solid #ccc'>&gt;50%-75%</td><td style='padding:4px;border:1px solid #ccc'>Kualitas sebagian besar kriteria terpenuhi (&gt;50%-75%)</td></tr><tr><td style='padding:4px;border:1px solid #ccc'>C</td><td style='padding:4px;border:1px solid #ccc'>50</td><td style='padding:4px;border:1px solid #ccc'>&gt;25%-50%</td><td style='padding:4px;border:1px solid #ccc'>Kualitas sebagian kecil kriteria terpenuhi (&gt;25%-50%)</td></tr><tr><td style='padding:4px;border:1px solid #ccc'>D</td><td style='padding:4px;border:1px solid #ccc'>30</td><td style='padding:4px;border:1px solid #ccc'>&gt;0%-25%</td><td style='padding:4px;border:1px solid #ccc'>Kriteria penilaian mulai dipenuhi (&gt;0%-25%)</td></tr><tr><td style='padding:4px;border:1px solid #ccc'>E</td><td style='padding:4px;border:1px solid #ccc'>0</td><td style='padding:4px;border:1px solid #ccc'>0%</td><td style='padding:4px;border:1px solid #ccc'>Tidak ada upaya sama sekali dalam pemenuhan kriteria</td></tr></table>`},
   {roles:['opd','user'], kw:[`cara menyimpan jawaban`,`simpan komponen`,`simpan semua 1-4`],
     q:`3.4.3 Cara Menyimpan Jawaban`,
     a:`1. Isi jawaban setiap kriteria (0% s/d 100% yang dihasilkan dari kertas kerja dukung).<br>2. Pilih Nilai Sub-Komponen (AA, A, BB, B, CC, C, D, atau E).<br>3. Isi Catatan sub-komponen jika diperlukan (alasan pemilihan nilai).<br>4. Klik tombol "Simpan Komponen X" untuk menyimpan satu komponen, ATAU<br>5. Klik tombol "Simpan Semua (1-4)" (ikon hijau) untuk menyimpan seluruh komponen sekaligus.<br>6. Tunggu konfirmasi "Tersimpan" di status bar atas.<br>7. Data tersimpan langsung ke Google Sheets — tidak perlu refresh halaman.<br><br>⚠️ Perhatian<br>Setelah LKE dikirim ke APIP, Anda tidak dapat mengubah isian lagi kecuali evaluator mengembalikan LKE. Pastikan semua isian sudah benar sebelum mengirim.`},
@@ -2448,7 +2449,7 @@ function renderKomponenHTML(kNo,user,jaw,det,isAdminEdit,opdId,isEvaluator,belum
       // KUNCI NILAI SUB-KOMPONEN: hanya diberlakukan pada layar evaluator/admin
       // menilai LKE OPD (isAdminEdit && isEvaluator). Nilai yang tidak sesuai
       // pedoman untuk capaian kriteria saat ini dinonaktifkan (diabu-abukan).
-      var allowedNilaiNow=(isAdminEdit&&isEvaluator)?getAllowedNilaiSubForPct(pc.pct):null;
+      var allowedNilaiNow=((isAdminEdit&&isEvaluator)||_isRoleOpd())?getAllowedNilaiSubForPct(pc.pct):null;
 
       OPTS_SUB.forEach(function(v){
         var bg2=BADGE_SUB[v];
@@ -2991,7 +2992,7 @@ function doSetNilaiSub(subId,val,isAdmin,opdId){
   // capaian persentase kriteria — misal capaian 100% harus AA/A/BB,
   // TIDAK boleh dikasih B atau C.
   // ============================================================
-  if(val&&isAdmin&&opdId&&isEvalMode){
+  if(val&&(_isRoleOpd()||(isAdmin&&opdId&&isEvalMode))){
     var pcLock=getPctKriteriaKontekEval(subId,isAdmin,opdId,isEvalMode);
     var allowedLock=getAllowedNilaiSubForPct(pcLock.pct);
     if(allowedLock.indexOf(val)===-1){
@@ -3082,9 +3083,11 @@ function updateSubScoreDisplay(){
     // memilih ulang nilai yang sesuai pedoman (lihat kunci tombol di
     // bawah & doSetNilaiSub()).
     // ============================================================
-    if(isAdminOrEval&&nilaiSub&&getAllowedNilaiSubForPct(pc.pct).indexOf(nilaiSub)===-1){
+    if((isAdminOrEval||_isRoleOpd())&&nilaiSub&&getAllowedNilaiSubForPct(pc.pct).indexOf(nilaiSub)===-1){
       var _key="__sub__"+subId;
-      if(isEvalMode2){
+      if(_isRoleOpd()){
+        if(STATE.jaw[_key]){STATE.jaw[_key].nilai="";STATE.jaw[_key].jawaban="";}
+      } else if(isEvalMode2){
         if(STATE.jawEvaluasi&&STATE.jawEvaluasi[_key]){
           STATE.jawEvaluasi[_key].nilai="";
           STATE.jawEvaluasi[_key].jawaban="";
@@ -3101,7 +3104,7 @@ function updateSubScoreDisplay(){
     var nilaiEfektif=nilaiSub||autoNilaiFromPct(pc.pct,pc.hasAny);
     var ns=(nilaiEfektif&&SCORE_SUB[nilaiEfektif]!==undefined)?((SCORE_SUB[nilaiEfektif]/100)*sub.bobot).toFixed(2):"0.00";
     var pctColor=pc.pct>=80?"#059669":pc.pct>=60?"#8B0000":pc.pct>=40?"#D97706":"#DC2626";
-    var allowedForBtns=isAdminOrEval?getAllowedNilaiSubForPct(pc.pct):null;
+    var allowedForBtns=(isAdminOrEval||_isRoleOpd())?getAllowedNilaiSubForPct(pc.pct):null;
 
     // Update meta header (Kriteria & Capaian)
     card.querySelectorAll(".sub-meta span").forEach(function(sp){
@@ -3668,7 +3671,7 @@ function _buildSubPanelHTML(subId){
 
   // KUNCI NILAI SUB-KOMPONEN sesuai pedoman capaian persentase kriteria —
   // hanya berlaku di konteks evaluator/admin menilai LKE OPD.
-  var allowedNilaiNow=(isEvaluator&&opdId)?getAllowedNilaiSubForPct(pc.pct):null;
+  var allowedNilaiNow=((isEvaluator&&opdId)||_isRoleOpd())?getAllowedNilaiSubForPct(pc.pct):null;
 
   OPTS_SUB.forEach(function(v){
     var bg2=BADGE_SUB[v];
