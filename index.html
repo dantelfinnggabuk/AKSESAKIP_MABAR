@@ -1534,6 +1534,8 @@ function faqBotAppend(who,text){
 function renderLogin(){
   var ESAKIP='https://script.google.com/macros/s/AKfycbyPW-tFdxHiKzmATsGD5ZRLPuSB9cgslhCX63CI7js01MEvOpy9bVsylRq6N5ByE49yWA/exec';
   return '<div class="login-page">'
+    +'<style>.lp-dash{position:fixed;top:16px;right:16px;z-index:20;display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;border:0;background:#F2D04B;color:#0B1B38;font-weight:700;font-size:13px;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.35)}.lp-dash:hover{background:#FFE06A}.lp-dash:focus-visible{outline:3px solid #fff;outline-offset:2px}@media(max-width:700px){.lp-dash{top:8px;right:8px;padding:8px 12px;font-size:11px}.lp-dash span{display:none}}</style>'
+    +'<a class="lp-dash" style="text-decoration:none" href="'+ESAKIP+'" target="_blank" rel="noopener">&#128202; <span>Klik di sini untuk melihat</span> Dashboard &rarr;</a>'
     +'<canvas id="bgCanvas"></canvas>'
     +'<div class="lp-vignette"></div>'
     +'<div class="lp-wrap">'
@@ -1544,10 +1546,6 @@ function renderLogin(){
       +'<div class="lp-title"><span ><br>AKSESAKIP MABAR</div>'
       +'<div class="lp-roman">&#8220;&nbsp;Aplikasi Evaluasi AKIP &nbsp;Manggarai Barat</div>'
       +'<div class="lp-orn" style="margin:10px 0 14px"><div class="lp-orn-line"></div><div class="lp-orn-diamond"></div><div class="lp-orn-line"></div></div>'
-      +'<a class="lp-notif" href="'+ESAKIP+'" target="_blank" rel="noopener">'
-        +'<span class="lp-notif-dot"></span>'
-        +'<span class="lp-notif-txt">&#128279;&nbsp; Buka Aplikasi E-SAKIP &nbsp;&#8599;</span>'
-      +'</a>'
       +'<div class="lp-card">'
         +'<div class="lp-tabs">'
           +'<button class="role-tab active" id="tabUser" onclick="setLoginRole(\'user\')">&#128100; OPD</button>'
