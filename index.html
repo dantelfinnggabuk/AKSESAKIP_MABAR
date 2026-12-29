@@ -635,7 +635,37 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbxqAEPhnFe1il5qwp_IivVuCG
 .login-page .role-tab.active { color: #F5D770 !important; }
 .login-page .lp-title, .login-page .lp-sub { color: white !important; }
 .login-page .form-label, .login-page label { color: rgba(255,255,255,0.85) !important; }
-.login-page .err-box { color: #FF6B6B !important; }
+.login-page .err-box { color: #B42318 !important; }
+/* ── Tema terang elegan halaman login ── */
+.login-page.login-page::before,.login-page.login-page::after{opacity:0 !important}
+.login-page.login-page .lp-vignette{background:radial-gradient(ellipse 46% 55% at 50% 22%,rgba(8,30,60,.55),rgba(8,30,60,0) 100%) !important}
+.login-page.login-page .lp-gov-name,.login-page.login-page .lp-eyebrow,.login-page.login-page .lp-title,.login-page.login-page .lp-roman{color:#fff !important;-webkit-text-fill-color:#fff !important;text-shadow:0 1px 3px rgba(5,20,45,.9),0 0 18px rgba(5,20,45,.6) !important}
+.login-page.login-page .lp-orn-line{background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent)}
+.login-page.login-page .lp-orn-diamond{background:#fff;box-shadow:none}
+.login-page.login-page .lp-card{background:rgba(255,255,255,.92) !important;border:1px solid rgba(255,255,255,.9) !important;box-shadow:0 20px 50px rgba(8,30,60,.28) !important}
+.login-page.login-page .lp-card::before,.login-page.login-page .lp-card::after{display:none !important}
+.login-page.login-page .lp-tabs{background:#EDF2F7 !important;border-color:#DCE4EE !important}
+.login-page.login-page .role-tab{color:#52647C !important;text-shadow:none !important}
+.login-page.login-page .role-tab.active{background:#fff !important;color:#0F3A66 !important;border-color:#B9CCE2 !important;box-shadow:0 2px 8px rgba(15,58,102,.14) !important}
+.login-page.login-page .lp-lbl{color:#3C5575 !important;text-shadow:none !important}
+.login-page.login-page .lp-inp{background:#fff !important;border:1px solid #C9D5E4 !important;color:#10233D !important}
+.login-page.login-page .lp-inp::placeholder{color:#8695A9 !important}
+.login-page.login-page .lp-inp:focus{border-color:#1D6FA5 !important;box-shadow:0 0 0 3px rgba(29,111,165,.18) !important}
+.login-page.login-page .lp-btn{background:linear-gradient(135deg,#0F3A66,#1D6FA5) !important;color:#fff !important;box-shadow:0 8px 22px rgba(15,58,102,.3) !important}
+.login-page.login-page .lp-btn *{color:#fff !important;text-shadow:none !important}
+.login-page.login-page .lp-dash{background:rgba(255,255,255,.94) !important;color:#0F3A66 !important;text-shadow:none !important}
+.login-page.login-page .lp-dash *{color:#0F3A66 !important;text-shadow:none !important}
+
+/* Efek kaca */
+.login-page.login-page.login-page .lp-wrap{animation:none !important}
+.login-page.login-page.login-page .lp-card{background:linear-gradient(135deg,rgba(255,255,255,.26),rgba(255,255,255,.10)) !important;backdrop-filter:blur(14px) saturate(140%) !important;-webkit-backdrop-filter:blur(14px) saturate(140%) !important;border:1px solid rgba(255,255,255,.45) !important;box-shadow:0 20px 50px rgba(5,20,45,.28),inset 0 1px 0 rgba(255,255,255,.5) !important}
+.login-page.login-page.login-page .lp-tabs{background:rgba(8,30,60,.28) !important;border-color:rgba(255,255,255,.25) !important}
+.login-page.login-page.login-page .role-tab{color:#fff !important;text-shadow:0 1px 2px rgba(0,0,0,.6) !important}
+.login-page.login-page.login-page .role-tab.active{background:rgba(255,255,255,.92) !important;color:#0F3A66 !important;text-shadow:none !important}
+.login-page.login-page.login-page .lp-lbl{color:#fff !important;text-shadow:0 1px 3px rgba(0,0,0,.75) !important}
+.login-page.login-page.login-page .lp-inp{background:rgba(255,255,255,.72) !important;border-color:rgba(255,255,255,.6) !important}
+.login-page.login-page.login-page .lp-inp::placeholder{color:#3F5470 !important}
+.login-page.login-page.login-page .lp-inp:focus{background:rgba(255,255,255,.94) !important}
 </style>
 <script>
 // ================================================================
@@ -1574,7 +1604,7 @@ var KOMODO_B64="data:image/webp;base64,UklGRmYIAgBXRUJQVlA4IFoIAgCwMgidASoABVUDP
 
 function initCanvas(){
   var halaman=document.querySelector('.login-page');
-  if(halaman) halaman.style.backgroundImage='linear-gradient(to bottom,rgba(0,15,30,0.08),rgba(0,5,15,0.02) 30%,rgba(0,5,15,0.02) 70%,rgba(0,15,30,0.10)),url("'+KOMODO_B64+'")';
+  if(halaman) halaman.style.backgroundImage='linear-gradient(rgba(255,255,255,0.06),rgba(255,255,255,0.10)),url("'+KOMODO_B64+'")';
   // ── Background canvas — foto Komodo National Park ──
   var bg=document.getElementById('bgCanvas');
   if(!bg)return;
