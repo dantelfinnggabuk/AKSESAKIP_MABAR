@@ -3157,6 +3157,8 @@ function updateSubScoreDisplay(){
         btn.style.background =isSel?bg2.bg:(isAutoV?bg2.bg+"66":"white");
         btn.style.color      =isSel?bg2.c:(isAutoV?bg2.c:"#94A3B8");
         btn.textContent      =v+(isAutoV?" ⚡":"");
+        var gd=PANDUAN_SUB.find(function(p){return p.v===v;});
+        btn.title=gd?gd.n+" poin — "+gd.extra:""; // hapus keterangan kunci yang lama
       }
     });
 
