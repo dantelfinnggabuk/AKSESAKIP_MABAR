@@ -577,13 +577,18 @@ var API_URL = 'https://sakip-api.arisarista.workers.dev';
 
   function kirim(fn, args, sukses, gagal, objek) {
     if (fn === 'login') token = null;
+    var batal = new AbortController();
+    var timer = setTimeout(function () { batal.abort(); }, 90000);
     fetch(API_URL, {
+      signal: batal.signal,
       method: 'POST',
       // text/plain agar browser tidak mengirim preflight CORS
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ fn: fn, args: args, token: token })
     })
       .then(function (r) {
+        if (r.status === 429) throw new Error('Terlalu banyak permintaan. Tunggu satu menit lalu coba lagi.');
+        if (r.status === 413) throw new Error('Data yang dikirim terlalu besar.');
         if (!r.ok) throw new Error('Server menjawab ' + r.status);
         return r.json();
       })
@@ -601,9 +606,12 @@ var API_URL = 'https://sakip-api.arisarista.workers.dev';
         return { data: res.data };
       })
       .then(function (hasil) {
+        clearTimeout(timer);
         // error di dalam handler tidak boleh memicu handler gagal
         if (hasil && sukses) setTimeout(function () { sukses(hasil.data, objek); }, 0);
       }, function (err) {
+        clearTimeout(timer);
+        if (err && err.name === 'AbortError') err = new Error('Server tidak menjawab. Muat ulang data sebelum menyimpan lagi.');
         if (gagal) gagal(err, objek); else console.error(fn, err);
       });
   }
@@ -620,6 +628,21 @@ var API_URL = 'https://sakip-api.arisarista.workers.dev';
   }
 
   window.google = { script: { run: runner() } };
+})();
+
+// Error tak tertangani ditampilkan, agar layar tidak tampak macet tanpa penjelasan
+(function () {
+  function beri() {
+    if (!document.body || document.getElementById('_galat')) return;
+    var d = document.createElement('div');
+    d.id = '_galat';
+    d.textContent = 'Terjadi kesalahan pada halaman. Klik untuk menutup; bila tampilan macet, muat ulang.';
+    d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:#7F1D1D;color:#fff;padding:12px 16px;border-radius:10px;font:13px sans-serif;cursor:pointer';
+    d.onclick = function () { d.remove(); };
+    document.body.appendChild(d);
+  }
+  window.addEventListener('error', function (e) { if (e.error) beri(); });
+  window.addEventListener('unhandledrejection', beri);
 })();
 </script>
 <style>
@@ -1634,6 +1657,13 @@ function _urlAman(u){
   if(/^(javascript|data|vbscript):/i.test(s.replace(/[\u0000-\u0020]/g,''))) s='#';
   return escHtml(s);
 }
+// Netralkan isian yang diawali = + - @ agar tidak dijalankan sebagai rumus di Excel
+function _tanpaRumus(v){
+  var s=String(v==null?'':v);
+  return (/^[=+\-@\t\r]./.test(s)&&isNaN(Number(s)))?"'"+s:s;
+}
+function _csv(v){return _tanpaRumus(v).replace(/"/g,'""');}
+
 function escHtml(s){
   return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
@@ -2095,7 +2125,18 @@ function renderSidebar(user,page,jaw){
 }
 
 function goPage(p){setState({page:p});}
+// Draf offline hanya dihapus bila pengguna menyetujuinya
+function _tawarkanHapusDraf(){
+  try{
+    var kunci=Object.keys(localStorage).filter(function(k){return /^sakip_(offline|eval_offline|lkepemda)_/.test(k);});
+    if(!kunci.length)return;
+    if(confirm('Ada draf offline tersimpan di komputer ini.\n\nOK = HAPUS draf (termasuk yang belum disinkronkan), untuk komputer bersama.\nBatal = simpan draf.')){
+      kunci.forEach(function(k){localStorage.removeItem(k);});
+    }
+  }catch(e){}
+}
 function doLogout(){
+  setTimeout(_tawarkanHapusDraf,300);
   // Batalkan semua timer draft yang masih pending
   if(_draftAutoSaveTimer){clearTimeout(_draftAutoSaveTimer);_draftAutoSaveTimer=null;}
   if(_draftCatatanTimer){clearTimeout(_draftCatatanTimer);_draftCatatanTimer=null;}
@@ -2275,7 +2316,7 @@ function renderDashboard(user,jaw,det,total,prog,answered,totalCr){
         +'<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">'
         +'<span style="font-size:20px">⭐</span>'
         +'<div><div style="font-weight:700;color:#1A0A00;font-size:14px">Sudah Dievaluasi &mdash; Tahun '+STATE.tahun+'</div>'
-        +'<div style="font-size:12px;color:#64748B">Evaluator: '+(penilaian.evaluasiOleh||"-")+' | '+(penilaian.updatedAt||"")+'</div></div></div>'
+        +'<div style="font-size:12px;color:#64748B">Evaluator: '+escHtml(penilaian.evaluasiOleh||"-")+' | '+(penilaian.updatedAt||"")+'</div></div></div>'
         +'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;margin-bottom:12px">'
         +'<div style="background:#FFFBF0;border-radius:10px;padding:12px 14px;border:1px solid #FDE68A">'
         +'<div style="font-size:10px;color:#92400E;font-weight:700;text-transform:uppercase;margin-bottom:4px">Nilai Akhir</div>'
@@ -4234,7 +4275,7 @@ function renderOpdDokumen(user,jaw,det,total,prog){
       +(function(){var kat=KATEGORI_AKIP[penilaian.predikat];return kat?'<div style="font-size:11px;color:#064E3B;margin-top:3px;font-weight:700">Kategori: '+kat.label+'</div>':'';})()
       +'</div>'
       +'<div><div style="font-size:10px;color:#064E3B;font-weight:700;text-transform:uppercase;margin-bottom:4px">Tim Evaluator</div>'
-      +'<div style="font-size:13px;font-weight:700;color:var(--navy);line-height:1.5">'+(penilaian.evaluasiOleh||"-")+'</div>'
+      +'<div style="font-size:13px;font-weight:700;color:var(--navy);line-height:1.5">'+escHtml(penilaian.evaluasiOleh||"-")+'</div>'
       +'<div style="font-size:11px;color:var(--muted)">'+(penilaian.updatedAt||"")+'</div></div>'
       +'</div>'
       // Nilai per komponen: dua kolom berdampingan
@@ -4336,10 +4377,10 @@ function renderOpdDokumen(user,jaw,det,total,prog){
                 +'<td style="padding:4px 8px 4px 20px;color:#64748B;font-size:10px">'+c.no+'. '+c.label
                   +(jwE.bukti?'  <a href="'+_urlAman(jwE.bukti)+'" target="_blank" style="color:#1D4ED8;font-size:10px;text-decoration:none">🔗</a>':'')
                 +'</td>'
-                +'<td style="padding:4px 8px;text-align:center;font-size:11px;color:#6B4E3D">'+(jwM.jawaban||"—")+'</td>'
+                +'<td style="padding:4px 8px;text-align:center;font-size:11px;color:#6B4E3D">'+escHtml(jwM.jawaban||"—")+'</td>'
                 +'<td style="padding:4px 8px;text-align:center;font-size:11px;font-weight:700;color:'+(jwE.jawaban==="Ya"||jwE.jawaban==="A"?"#059669":"#374151")+';'+(jawBerubah?'background:#FFF0E0':'')+'">'+
                   // FIX: tampilkan jawaban evaluator jika ada (dari raw), fallback ke mandiri
-                  ((jwEraw&&jwEraw.jawaban!==undefined&&jwEraw.jawaban!=='')?jwEraw.jawaban:(jwM.jawaban||"—"))+(jawBerubah?' <span style="font-size:9px;background:#EF4444;color:white;padding:1px 4px;border-radius:3px">↑</span>':'')
+                  escHtml((jwEraw&&jwEraw.jawaban!==undefined&&jwEraw.jawaban!=='')?jwEraw.jawaban:(jwM.jawaban||"—"))+(jawBerubah?' <span style="font-size:9px;background:#EF4444;color:white;padding:1px 4px;border-radius:3px">↑</span>':'')
                 +'</td>'
                 +'<td style="padding:4px 8px;text-align:center"></td>'
                 +'<td style="padding:4px 8px;text-align:center"></td>'
@@ -4834,7 +4875,7 @@ function _printRACommon(opdNama, items, pen, role, extraOpts){
       +'<h1>RENCANA AKSI TINDAK LANJUT EVALUASI SAKIP — '+escHtml(opdNama.toUpperCase())+'</h1>'
       +'<p>Pemerintah Kabupaten Manggarai Barat &nbsp;|&nbsp; Tahun Evaluasi: '+STATE.tahun+' &nbsp;|&nbsp; Dicetak: '+tanggal+'</p>'
       +'</div>'
-      +(pen?'<p style="margin:0 0 5px">Nilai: <b style="color:#000">'+pen.nilaiAkhir+'</b> ('+pen.predikat+') &nbsp;|&nbsp; Evaluator: '+(pen.evaluasiOleh||'—')+'</p>':'');
+      +(pen?'<p style="margin:0 0 5px">Nilai: <b style="color:#000">'+pen.nilaiAkhir+'</b> ('+pen.predikat+') &nbsp;|&nbsp; Evaluator: '+escHtml(pen.evaluasiOleh||'—')+'</p>':'');
 
     // ── Kolom header (identik layar) ──
     var lastThPrint=role==='opd'
@@ -5254,7 +5295,7 @@ function renderModal(m){
         ?'<div style="background:#FFF7ED;border:1.5px solid #FED7AA;border-radius:10px;padding:12px 16px;margin-bottom:12px;font-size:13px">'
          +'<div style="font-weight:700;color:#92400E;margin-bottom:6px">⚠️ OPD ini sudah memiliki hasil penilaian!</div>'
          +'<div style="color:#78350F;font-size:12px;margin-bottom:4px">Nilai: <b>'+penTolak.nilaiAkhir+'</b> &nbsp;|&nbsp; Predikat: <b>'+penTolak.predikat+'</b></div>'
-         +'<div style="color:#78350F;font-size:12px;margin-bottom:8px">Oleh: '+(penTolak.evaluasiOleh||'-')+' &nbsp;|&nbsp; '+(penTolak.updatedAt||'')+'</div>'
+         +'<div style="color:#78350F;font-size:12px;margin-bottom:8px">Oleh: '+escHtml(penTolak.evaluasiOleh||'-')+' &nbsp;|&nbsp; '+(penTolak.updatedAt||'')+'</div>'
          +'<div style="background:#FEF2F2;border:1px solid #FECACA;border-radius:7px;padding:8px 12px;font-size:11px;color:#DC2626;font-weight:700">'
          +'🗑️ Jika ditolak: Hasil penilaian dan rencana aksi OPD ini akan DIHAPUS permanen.'
          +'</div></div>'
@@ -6271,7 +6312,7 @@ function renderEvaluatorPenilaian(){
         ))
       +(skrmSel?'<button class="btn" style="padding:10px 16px;font-size:13px;background:#FEF2F2;color:#DC2626;border:1.5px solid #FECACA;font-weight:700" onclick="showTolakLKEModal(\''+selUser.id+'\',\''+escJs(selUser.opd)+'\')">🔴 Tolak</button>':'')
       +'</div></div>'
-      +(existPen?'<div style="margin-top:10px;font-size:12px;color:#065F46;background:#F0FDF4;padding:8px 12px;border-radius:8px">✅ Penilaian sebelumnya oleh: '+(existPen.evaluasiOleh||"-")+' | '+(existPen.updatedAt||"")+'</div>':"")
+      +(existPen?'<div style="margin-top:10px;font-size:12px;color:#065F46;background:#F0FDF4;padding:8px 12px;border-radius:8px">✅ Penilaian sebelumnya oleh: '+escHtml(existPen.evaluasiOleh||"-")+' | '+(existPen.updatedAt||"")+'</div>':"")
       +'</div>';
   }
   html+='</div>';
@@ -6401,7 +6442,7 @@ function renderEvaluatorTim(){
       html+='<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:#FFF5EE;border-radius:8px;margin-bottom:6px;border:1px solid rgba(139,0,0,0.18)">'
         +'<div style="width:28px;height:28px;background:#8B0000;color:#D4AF37;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0">'+(i+1)+'</div>'
         +'<div style="flex:1"><div style="font-weight:600;color:#1A0A00;font-size:13px">'+escHtml(ev.nama)+'</div>'
-        +(ev.jabatan?'<div style="font-size:11px;color:#64748B">'+ev.jabatan+'</div>':'')+'</div>'
+        +(ev.jabatan?'<div style="font-size:11px;color:#64748B">'+escHtml(ev.jabatan)+'</div>':'')+'</div>'
         +'<button class="btn btn-danger" style="font-size:11px;padding:4px 10px;flex-shrink:0" onclick="hapusEvaluator('+i+')">🗑️</button>'
         +'</div>';
     });
@@ -6415,7 +6456,7 @@ function renderEvaluatorTim(){
     +(evList.length>0
       ?evList.map(function(ev,i){
           return '<div style="padding:6px 10px;background:white;border-radius:6px;margin-bottom:6px;font-size:12px;border:1px solid #6EE7B7">'
-            +'<b>'+(i+1)+'. '+escHtml(ev.nama)+'</b>'+(ev.jabatan?' — <span style="color:#374151">'+ev.jabatan+'</span>':"")+'</div>';
+            +'<b>'+(i+1)+'. '+escHtml(ev.nama)+'</b>'+(ev.jabatan?' — <span style="color:#374151">'+escHtml(ev.jabatan)+'</span>':"")+'</div>';
         }).join("")
       :'<div style="font-size:12px;color:#94A3B8;font-style:italic">Belum ada tim yang disimpan.</div>')
     +'</div>';
@@ -7704,7 +7745,7 @@ function renderAdminEvaluator(){
       html+='<div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:#FFF5EE;border-radius:8px;margin-bottom:8px;border:1px solid rgba(212,175,55,0.25)">'
         +'<div style="width:30px;height:30px;background:linear-gradient(135deg,#8B0000,#5A0000);color:#D4AF37;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0">'+(i+1)+'</div>'
         +'<div style="flex:1"><div style="font-weight:700;color:#1A0A00;font-size:13px">'+escHtml(ev.nama)+'</div>'
-        +(ev.jabatan?'<div style="font-size:11px;color:#6B5A4E">'+ev.jabatan+'</div>':'')+'</div>'
+        +(ev.jabatan?'<div style="font-size:11px;color:#6B5A4E">'+escHtml(ev.jabatan)+'</div>':'')+'</div>'
         +'<button class="btn btn-danger" style="font-size:11px;padding:4px 10px;flex-shrink:0" onclick="hapusEvaluator('+i+')">🗑️ Hapus</button>'
         +'</div>';
     });
@@ -8033,7 +8074,7 @@ function renderAdminPenilaian(){
           :'<button class="btn" disabled style="padding:10px 20px;font-size:13px;opacity:0.4;cursor:not-allowed">📤 Kirim ke OPD (simpan dulu)</button>'
         ))
       +'</div></div>'
-      +(existPen?'<div style="margin-top:10px;font-size:12px;color:#065F46;background:#F0FDF4;padding:8px 12px;border-radius:8px">✅ Penilaian sebelumnya oleh: '+(existPen.evaluasiOleh||"-")+' | '+(existPen.updatedAt||"")+'</div>':"")
+      +(existPen?'<div style="margin-top:10px;font-size:12px;color:#065F46;background:#F0FDF4;padding:8px 12px;border-radius:8px">✅ Penilaian sebelumnya oleh: '+escHtml(existPen.evaluasiOleh||"-")+' | '+(existPen.updatedAt||"")+'</div>':"")
       +'</div>';
   }
   html+='</div></div>';
@@ -8454,6 +8495,7 @@ function _doOrientPick(orient) {
   if (!cb) return;
   // Buka window print setelah modal tutup
   var win = window.open('', '_blank');
+  if(win) win.opener = null; // jendela cetak tidak boleh mengakses sesi aplikasi
   if (!win) { _sakipAlert('⚠️ Popup diblokir browser. Izinkan popup untuk domain ini lalu coba lagi.'); return; }
   // Tulis loading sementara
   win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Memuat...</title></head>'
@@ -8595,7 +8637,7 @@ function getEvaluatorPageHTML(evList,tahun,evaluasiOleh){
         +'<div class="ev-no">'+(i+1)+'</div>'
         +'<div class="ev-info">'
         +'<div style="font-weight:700;font-size:12px;color:#5A0000">'+escHtml(ev.nama)+'</div>'
-        +(ev.jabatan?'<div style="font-size:10px;color:#374151;margin-top:2px">'+ev.jabatan+'</div>':"")
+        +(ev.jabatan?'<div style="font-size:10px;color:#374151;margin-top:2px">'+escHtml(ev.jabatan)+'</div>':"")
         +'<span class="ev-sign"></span>'
         +'</div></div>';
     });
@@ -8764,20 +8806,20 @@ function getKomponenDetailHTML(jaw,calc,jawEval,calcEval){
           +'<td style="color:#8B4A2A;font-size:8px;padding-left:14px">'+c.no+'</td>'
           +'<td style="font-size:8px;color:#1A0A00">'+c.label+'</td>'
           +(useEval
-            ?'<td style="font-weight:700;font-size:9px;text-align:center;color:'+jwColor(jawabanMandiri)+';background:#FFF8F0">'+(jawabanMandiri||'—')+'</td>'
+            ?'<td style="font-weight:700;font-size:9px;text-align:center;color:'+jwColor(jawabanMandiri)+';background:#FFF8F0">'+escHtml(jawabanMandiri||'—')+'</td>'
              +'<td style="font-weight:700;font-size:9px;text-align:center;color:'+(jwChanged?'#DC2626':jwColor(jawabanEval))+';background:#FFF0F0">'
-             +(jawabanEval||'—')
-             +(jwChanged?'<div style="font-size:7px;font-weight:400;color:#94A3B8;text-decoration:line-through">'+(jawabanMandiri||'—')+'</div>':'')
+             +escHtml(jawabanEval||'—')
+             +(jwChanged?'<div style="font-size:7px;font-weight:400;color:#94A3B8;text-decoration:line-through">'+escHtml(jawabanMandiri||'—')+'</div>':'')
              +'</td>'
              +'<td style="background:#FFF8F0"></td><td style="background:#FFF0F0"></td>'
              +'<td style="background:#FFF8F0"></td><td style="background:#FFF0F0"></td>'
-            :'<td style="font-weight:700;font-size:9px;text-align:center;color:'+jwColor(jawabanEval)+'">'+(jawabanEval||'—')+'</td>'
+            :'<td style="font-weight:700;font-size:9px;text-align:center;color:'+jwColor(jawabanEval)+'">'+escHtml(jawabanEval||'—')+'</td>'
              +'<td></td><td></td>'
           )
           +'<td></td>'
           +'<td style="font-size:8px;color:'+(catatanChanged?'#7F1D1D':'#6B5A4E')+'">'
-          +catatanEval
-          +(catatanChanged?'<br><span style="font-size:7px;color:#94A3B8;text-decoration:line-through">'+catatanMandiri+'</span>':'')
+          +escHtml(catatanEval)
+          +(catatanChanged?'<br><span style="font-size:7px;color:#94A3B8;text-decoration:line-through">'+escHtml(catatanMandiri)+'</span>':'')
           +'</td></tr>';
       });
     });
@@ -8871,7 +8913,7 @@ function printKomponen(kNo){
         var jw=(jaw[c.id])||{};
         var jawColor=jw.jawaban==='Ya'||jw.jawaban==='A'?'color:#000;':jw.jawaban==='Tidak'?'color:#000;':'';
         html+='<tr><td>'+c.no+'</td><td>'+c.label+'</td>'
-          +'<td><b style="'+jawColor+'">'+(jw.jawaban||"—")+'</b></td>'
+          +'<td><b style="'+jawColor+'">'+escHtml(jw.jawaban||"—")+'</b></td>'
           +'<td>'+escHtml(jw.catatan||"—")+'</td>'
           +'<td>'+(jw.bukti?'<a href="'+_urlAman(jw.bukti)+'" target="_blank">🔗 Lihat</a>':jw.bukti||"—")+'</td></tr>';
       });
@@ -8899,7 +8941,7 @@ function downloadCSV(){
       var skor=(nilaiEfektif&&SCORE_SUB[nilaiEfektif]!==undefined)?((SCORE_SUB[nilaiEfektif]/100)*sub.bobot).toFixed(2):"0.00";
       getCriterias(sub.id).forEach(function(c){
         var jw=(jaw[c.id])||{};
-        csv+='"'+user.opd+'",'+tahun+',"'+k.label+'","'+sub.label+'","'+nilaiEfektif+'",'+skor+','+pc.pct+'%,'+c.no+',"'+c.label.replace(/"/g,'""')+'","'+(jw.jawaban||"")+'","'+((jw.catatan||"").replace(/"/g,'""'))+'","'+(jw.bukti||"")+'"\n';
+        csv+='"'+_csv(user.opd)+'",'+tahun+',"'+_csv(k.label)+'","'+_csv(sub.label)+'","'+_csv(nilaiEfektif)+'",'+skor+','+pc.pct+'%,'+c.no+',"'+_csv(c.label)+'","'+_csv(jw.jawaban)+'","'+_csv(jw.catatan)+'","'+_csv(jw.bukti)+'"\n';
       });
     });
   });
@@ -9025,7 +9067,7 @@ function downloadRekapCSV(){
     else if((pen&&pen.nilaiAkhir&&!pen.sudahKirimOpd)||hasEvalU) statusEvalCsv='Dalam Proses Penilaian';
     else if(!kirim) statusEvalCsv='OPD Belum Kirim LKE';
     else statusEvalCsv='Belum Dievaluasi';
-    csv+='"'+escHtml(u.nama)+'","'+escHtml(u.opd)+'",'+parseFloat(calc.det["1"]||0).toFixed(2)+','+parseFloat(calc.det["2"]||0).toFixed(2)+','+parseFloat(calc.det["3"]||0).toFixed(2)+','+parseFloat(calc.det["4"]||0).toFixed(2)+','+calc.total+','+pred.l+','+calc.prog+'%,'+(pen?pen.nilaiAkhir:"")+','+(pen?pen.predikat:"")+',"'+statusEvalCsv+'"\n';
+    csv+='"'+_csv(u.nama)+'","'+_csv(u.opd)+'",'+parseFloat(calc.det["1"]||0).toFixed(2)+','+parseFloat(calc.det["2"]||0).toFixed(2)+','+parseFloat(calc.det["3"]||0).toFixed(2)+','+parseFloat(calc.det["4"]||0).toFixed(2)+','+calc.total+','+pred.l+','+calc.prog+'%,'+(pen?pen.nilaiAkhir:"")+','+(pen?pen.predikat:"")+',"'+statusEvalCsv+'"\n';
   });
   var blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
   var a=document.createElement("a");a.href=URL.createObjectURL(blob);
@@ -9166,7 +9208,7 @@ function _renderAdminPrint(win,opdId,opdNama,jawMandiri,jawEvalRaw,pen,evListOpd
         +'<div style="font-size:9px;color:#374151;line-height:1.5;margin-top:3px">'+katAdmin.desc+'</div></td></tr>';
     }
     html+='<tr><td style="font-weight:700;color:#5A0000">Tim Evaluator</td>'
-      +'<td colspan="3"><b>'+(pen.evaluasiOleh||"—")+'</b></td></tr>'
+      +'<td colspan="3"><b>'+escHtml(pen.evaluasiOleh||"—")+'</b></td></tr>'
       +'<tr><td style="font-weight:700;color:#5A0000">Tanggal</td><td colspan="3">'+(pen.updatedAt||"—")+'</td></tr>'
       +'</table>'
       // Temuan & Rekomendasi tidak lagi ditampilkan di sini — sudah dikelola di menu Rencana Aksi
@@ -9237,7 +9279,7 @@ function downloadCSVOPD(opdId,opdNama){
       var skor=(nilaiEfektif&&SCORE_SUB[nilaiEfektif]!==undefined)?((SCORE_SUB[nilaiEfektif]/100)*sub.bobot).toFixed(2):"0.00";
       getCriterias(sub.id).forEach(function(c){
         var jw=(jaw[c.id])||{};
-        csv+='"'+opdNama+'",'+STATE.tahun+',"'+k.label+'","'+sub.label+'","'+nilaiEfektif+'",'+skor+','+pc.pct+'%,'+c.no+',"'+c.label.replace(/"/g,'""')+'","'+(jw.jawaban||"")+'","'+((jw.catatan||"").replace(/"/g,'""'))+'","'+(jw.bukti||"")+'"\n';
+        csv+='"'+_csv(opdNama)+'",'+STATE.tahun+',"'+_csv(k.label)+'","'+_csv(sub.label)+'","'+_csv(nilaiEfektif)+'",'+skor+','+pc.pct+'%,'+c.no+',"'+_csv(c.label)+'","'+_csv(jw.jawaban)+'","'+_csv(jw.catatan)+'","'+_csv(jw.bukti)+'"\n';
       });
     });
   });
@@ -9367,7 +9409,7 @@ function _renderEvaluatorPrint(win,opdId,opdNama,jawMandiri,jawEval,pen,evListOp
       +'<div style="font-size:9px;color:#374151;line-height:1.5;margin-top:3px">'+katAdmin.desc+'</div></td></tr>';
   }
   body+='<tr><td style="font-weight:700;color:#5A0000">Tim Evaluator</td>'
-    +'<td colspan="3"><b>'+(pen.evaluasiOleh||"—")+'</b></td></tr>'
+    +'<td colspan="3"><b>'+escHtml(pen.evaluasiOleh||"—")+'</b></td></tr>'
     +'<tr><td style="font-weight:700;color:#5A0000">Tanggal Evaluasi</td>'
     +'<td colspan="3">'+(pen.updatedAt||"—")+'</td></tr>'
     +'</table>'
@@ -9469,7 +9511,7 @@ function rowsToHtmlTable(rows){
     else if(row[1]&&(row[1]+'').match(/^\d+\.\d+/))cls=' class="subbg"';
     else if(row[0]==='HASIL PENILAIAN EVALUATOR')cls=' class="evbg"';
     html+='<tr'+cls+'>';
-    row.forEach(function(cell){html+='<td>'+(cell===undefined||cell===''?'&nbsp;':(''+cell).replace(/&/g,'&amp;').replace(/</g,'&lt;'))+'</td>';});
+    row.forEach(function(cell){html+='<td>'+(cell===undefined||cell===''?'&nbsp;':_tanpaRumus(cell).replace(/&/g,'&amp;').replace(/</g,'&lt;'))+'</td>';});
     html+='</tr>';
   });
   html+='</table></body></html>';
@@ -10414,7 +10456,7 @@ function renderRencanaAksi(user){
   html+='<div class="card" style="margin-bottom:10px;padding:10px 14px;background:#FFF5EE;border:1px solid rgba(139,0,0,0.15)">'
     +'<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px">'
     +'<div><b style="font-size:13px;color:#1A0A00">Nilai: <span style="color:#8B0000">'+pen.nilaiAkhir+'</span> ('+pen.predikat+')</b>'
-    +'<span style="font-size:12px;color:#6B5A4E;margin-left:8px">Evaluator: '+(pen.evaluasiOleh||'—')+'</span><br>'
+    +'<span style="font-size:12px;color:#6B5A4E;margin-left:8px">Evaluator: '+escHtml(pen.evaluasiOleh||'—')+'</span><br>'
     +_raStatBar(items)+'</div>'
     +'<div style="display:flex;gap:6px;flex-wrap:wrap">'
     +'<button class="btn-save" style="padding:7px 14px;font-size:12px;background:linear-gradient(135deg,#8B0000,#5A0000)" onclick="simpanRencanaAksi()">💾 Simpan</button>'
