@@ -10420,36 +10420,22 @@ function _raStatBar(items){
 }
 
 // ── Render tabel RA lengkap (layar) ──
-// ── Lebar kolom otomatis: kolom dengan isi lebih panjang dibuat lebih lebar ──
+// ── Lebar kolom: Temuan, Rekomendasi, Rencana Aksi dibuat hampir sama rata ──
+// Isi yang lebih panjang hanya mendapat tambahan kecil (maks ±15%) agar tampilan tetap seimbang.
 function _raColGroup(items, role){
   var fixKomp=8, fixNo=3, fixStatus=(role==='opd'?11:12);
-  var flex=100-fixKomp-fixNo-fixStatus;
+  var pjW=11, buktiW=(role==='opd'?10:9);
+  var big=100-fixKomp-fixNo-fixStatus-pjW-buktiW;
   function rata(f){var t=0,n=0;items.forEach(function(x){t+=String(f(x)||'').length;n++;});return n?t/n:0;}
-  var kol=[
-    {k:'temuan',w:Math.max(rata(function(x){return x.temuan;}),30),mn:12,mx:40},
-    {k:'rekom',w:Math.max(rata(function(x){return x.rekomendasi;}),30),mn:12,mx:40},
-    {k:'aksi',w:Math.max(rata(function(x){return x.rencanaAksi;}),60),mn:14,mx:42},
-    {k:'pj',w:Math.max(rata(function(x){return x.penanggungjawab;}),18),mn:9,mx:20},
-    {k:'bukti',w:role==='opd'?40:22,mn:9,mx:18}
-  ];
-  var tetap={};
-  for(var it=0;it<8;it++){
-    var sisa=flex, bobot=0;
-    kol.forEach(function(c){ if(tetap[c.k]!==undefined) sisa-=tetap[c.k]; else bobot+=c.w; });
-    var ubah=false;
-    kol.forEach(function(c){
-      if(tetap[c.k]!==undefined) return;
-      var p=bobot?c.w/bobot*sisa:0;
-      if(p<c.mn){tetap[c.k]=c.mn;ubah=true;} else if(p>c.mx){tetap[c.k]=c.mx;ubah=true;} else c.p=p;
-    });
-    if(!ubah) break;
-  }
-  var pct={}, tot=0; kol.forEach(function(c){pct[c.k]=(tetap[c.k]!==undefined?tetap[c.k]:c.p)||c.mn;tot+=pct[c.k];});
-  if(tot>0) kol.forEach(function(c){pct[c.k]=pct[c.k]/tot*flex;});
+  var lt=rata(function(x){return x.temuan;}), lr=rata(function(x){return x.rekomendasi;}), la=rata(function(x){return x.rencanaAksi;});
+  var mx=Math.max(lt,lr,la,1);
+  function fak(l){return 0.85+0.3*(l/mx);}
+  var wt=fak(lt), wr=fak(lr), wa=Math.max(fak(la),1);
+  var tot=wt+wr+wa;
   function col(v){return '<col style="width:'+v.toFixed(2)+'%">';}
   var stat=col(fixStatus);
   return '<colgroup>'+col(fixKomp)+col(fixNo)+(role==='opd'?stat:'')
-    +col(pct.temuan)+col(pct.rekom)+col(pct.aksi)+col(pct.pj)+col(pct.bukti)
+    +col(wt/tot*big)+col(wr/tot*big)+col(wa/tot*big)+col(pjW)+col(buktiW)
     +(role!=='opd'?stat:'')+'</colgroup>';
 }
 
